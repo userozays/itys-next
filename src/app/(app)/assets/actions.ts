@@ -9,6 +9,7 @@ import { AppError, FieldErrors } from "@/server/errors";
 import { runForm, text, zodIssues } from "@/server/form";
 import {
   assetConflicts,
+  connectionIssues,
   createAsset,
   deleteAsset,
   findModelSpecs,
@@ -42,6 +43,7 @@ export async function saveAssetAction(form: FormData): Promise<FormState> {
       hostname: text(form, "hostname"),
       ipAddress: text(form, "ipAddress"),
       macAddress: text(form, "macAddress"),
+      connectedToId: Number(form.get("connectedToId")) || null,
     };
     const db = getDb();
     const id = Number(form.get("id"));
@@ -51,7 +53,10 @@ export async function saveAssetAction(form: FormData): Promise<FormState> {
 
     // Format problems and clashes with other devices are reported together (QA O7).
     const parsed = assetInput.safeParse(raw);
-    const conflicts = assetConflicts(db, companyId, raw, id || undefined);
+    const conflicts = [
+      ...assetConflicts(db, companyId, raw, id || undefined),
+      ...connectionIssues(db, companyId, raw.connectedToId, id || undefined),
+    ];
     if (!parsed.success || conflicts.length > 0) {
       throw new FieldErrors([...(parsed.success ? [] : zodIssues(parsed.error)), ...conflicts]);
     }

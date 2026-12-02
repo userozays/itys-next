@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Building2, KeyRound, LayoutDashboard, MapPin, Monitor, Users } from "lucide-react";
+import { Bell, Building2, KeyRound, LayoutDashboard, MapPin, Monitor, Network, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 const items = [
   { href: "/", key: "dashboard", icon: LayoutDashboard, adminOnly: false },
   { href: "/assets", key: "assets", icon: Monitor, adminOnly: false },
+  { href: "/map", key: "map", icon: Network, adminOnly: false },
   { href: "/licenses", key: "licenses", icon: KeyRound, adminOnly: false },
   { href: "/locations", key: "locations", icon: MapPin, adminOnly: false },
   { href: "/companies", key: "companies", icon: Building2, adminOnly: false },

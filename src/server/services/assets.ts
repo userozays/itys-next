@@ -77,6 +77,7 @@ const listColumns = {
   hostname: assets.hostname,
   ipAddress: assets.ipAddress,
   macAddress: assets.macAddress,
+  connectedToId: assets.connectedToId,
   source: assets.source,
   externalId: assets.externalId,
   createdAt: assets.createdAt,
@@ -234,7 +235,33 @@ function values(input: AssetInput) {
     hostname: input.hostname ?? null,
     ipAddress: input.ipAddress ?? null,
     macAddress: input.macAddress ?? null,
+    connectedToId: input.connectedToId ?? null,
   };
+}
+
+/**
+ * Problems with "connected to": it must be another device of the same company,
+ * and following the links upwards must never come back to this device.
+ */
+export function connectionIssues(db: DbOrTx, companyId: number, connectedToId: number | null | undefined, assetId?: number): FieldIssue[] {
+  if (!connectedToId) return [];
+  const issue = (key: string, params?: Record<string, string>) => [{ field: "connectedToId", key, params }];
+  if (connectedToId === assetId) return issue("errors.connectionSelf");
+  const target = db
+    .select({ id: assets.id, name: assets.name, companyId: assets.companyId })
+    .from(assets)
+    .where(eq(assets.id, connectedToId))
+    .get();
+  if (!target || target.companyId !== companyId) return issue("errors.connectionInvalid");
+  if (assetId) {
+    const seen = new Set<number>();
+    for (let id: number | null = target.id; id != null && !seen.has(id); ) {
+      if (id === assetId) return issue("errors.connectionLoop", { name: target.name });
+      seen.add(id);
+      id = db.select({ next: assets.connectedToId }).from(assets).where(eq(assets.id, id)).get()?.next ?? null;
+    }
+  }
+  return [];
 }
 
 /** A serial shorter than this (letters and digits only) is treated as "none": "-", "N/A", "yok". */
@@ -307,7 +334,7 @@ export function createAsset(
   assertCan(can.editInventory(actor));
   getCompany(db, actor, companyId);
   assertLocationInCompany(db, companyId, input.locationId);
-  const conflicts = assetConflicts(db, companyId, input);
+  const conflicts = [...assetConflicts(db, companyId, input), ...connectionIssues(db, companyId, input.connectedToId)];
   if (conflicts.length > 0) throw new FieldErrors(conflicts);
   try {
     return db
@@ -326,7 +353,10 @@ export function updateAsset(db: Db, actor: Actor, assetId: number, input: AssetI
   assertCan(can.editInventory(actor));
   const current = getAsset(db, actor, assetId);
   assertLocationInCompany(db, current.companyId, input.locationId);
-  const conflicts = assetConflicts(db, current.companyId, input, current.id);
+  const conflicts = [
+    ...assetConflicts(db, current.companyId, input, current.id),
+    ...connectionIssues(db, current.companyId, input.connectedToId, current.id),
+  ];
   if (conflicts.length > 0) throw new FieldErrors(conflicts);
   try {
     return db
@@ -345,7 +375,11 @@ export function updateAsset(db: Db, actor: Actor, assetId: number, input: AssetI
 export function deleteAsset(db: Db, actor: Actor, assetId: number): void {
   if (actor.role !== "admin") throw new AppError("forbidden");
   const current = getAsset(db, actor, assetId);
-  db.delete(assets).where(eq(assets.id, current.id)).run();
+  db.transaction((tx) => {
+    // Devices plugged into this one stay, without a connection.
+    tx.update(assets).set({ connectedToId: null }).where(eq(assets.connectedToId, current.id)).run();
+    tx.delete(assets).where(eq(assets.id, current.id)).run();
+  });
 }
 
 export function assetSummary(db: Db, actor: Actor, companyId: number): AssetSummary {
@@ -470,4 +504,58 @@ export function findModelSpecs(db: Db, actor: Actor, brand: string, model: strin
   return match
     ? { sourceTag: match.tag, sourceName: match.name, cpu: match.cpu, ramGb: match.ramGb, storage: match.storage, os: match.os }
     : null;
+}
+
+export type DeviceLink = { id: number; tag: string; name: string; type: AssetType };
+
+/** What a device is plugged into, and what is plugged into it. */
+export function deviceConnections(db: Db, actor: Actor, assetId: number): { connectedTo: DeviceLink | null; connected: DeviceLink[] } {
+  const asset = getAsset(db, actor, assetId);
+  const columns = { id: assets.id, tag: assets.tag, name: assets.name, type: assets.type };
+  const connectedTo = asset.connectedToId
+    ? (db.select(columns).from(assets).where(eq(assets.id, asset.connectedToId)).get() ?? null)
+    : null;
+  const connected = db
+    .select(columns)
+    .from(assets)
+    .where(eq(assets.connectedToId, asset.id))
+    .orderBy(enumOrder(assets.type, assetTypes), trKey(assets.name), asc(assets.id))
+    .all();
+  return { connectedTo, connected };
+}
+
+export type MapDevice = DeviceLink & {
+  status: AssetStatus;
+  locationId: number | null;
+  connectedToId: number | null;
+  ipAddress: string | null;
+  assignedTo: string | null;
+};
+
+/** Everything the office plan draws: locations and the company's devices, retired ones left out. */
+export function officeMap(db: Db, actor: Actor, companyId: number): { locations: { id: number; name: string }[]; devices: MapDevice[] } {
+  getCompany(db, actor, companyId);
+  const rooms = db
+    .select({ id: locations.id, name: locations.name })
+    .from(locations)
+    .where(eq(locations.companyId, companyId))
+    .all()
+    .sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  const devices = db
+    .select({
+      id: assets.id,
+      tag: assets.tag,
+      name: assets.name,
+      type: assets.type,
+      status: assets.status,
+      locationId: assets.locationId,
+      connectedToId: assets.connectedToId,
+      ipAddress: assets.ipAddress,
+      assignedTo: assets.assignedTo,
+    })
+    .from(assets)
+    .where(and(eq(assets.companyId, companyId), ne(assets.status, "retired")))
+    .orderBy(enumOrder(assets.type, assetTypes), trKey(assets.name), asc(assets.id))
+    .all();
+  return { locations: rooms, devices };
 }

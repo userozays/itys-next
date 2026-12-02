@@ -41,7 +41,8 @@
     "licenses": "Lisanslar",
     "notifications": "Bildirimler",
     "inactiveCompanies": "Pasif şirketler",
-    "inactiveSuffix": "(pasif)"
+    "inactiveSuffix": "(pasif)",
+    "map": "Ofis planı"
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -185,7 +186,10 @@
     "chooseAsset": "Önce bir cihaz seç.",
     "inactiveCompany": "Pasif şirket teknisyene atanamaz.",
     "companyHasRecords": "Bu şirkette cihaz, lisans ya da konum kaydı var; kalıcı silinemez. Kayıtları saklamak için şirketi pasif yap.",
-    "cannotDeleteSelf": "Kendi hesabını silemezsin."
+    "cannotDeleteSelf": "Kendi hesabını silemezsin.",
+    "connectionSelf": "Bir cihaz kendine bağlanamaz.",
+    "connectionInvalid": "Seçilen cihaz bu şirkete ait değil.",
+    "connectionLoop": "{name} zaten bu cihaza bağlı; böyle bir bağlantı döngü olur."
   },
   "validation": {
     "required": "Bu alan zorunlu.",
@@ -308,7 +312,18 @@
       "soon": "Garanti bitiyor (30 gün)",
       "expired": "Garanti bitti"
     },
-    "tagChangeWarning": "Etiket no değişince bu cihaza basılmış QR etiketi artık onu açmaz; yeni etiket basman gerekir."
+    "tagChangeWarning": "Etiket no değişince bu cihaza basılmış QR etiketi artık onu açmaz; yeni etiket basman gerekir.",
+    "connectedTo": "Bağlı olduğu cihaz",
+    "connectedToPlaceholder": "Cihaz ara…",
+    "connectedToClear": "Bağlantıyı kaldır",
+    "connectedToHint": "Takılı olduğu switch, modem ya da monitör için bilgisayar. Ofis planında hat olarak görünür.",
+    "pickerEmpty": "Eşleşen cihaz yok.",
+    "groupNetwork": "Ağ cihazları",
+    "groupOther": "Diğer cihazlar",
+    "connections": "Bağlantılar",
+    "connectedDevices": "Bu cihaza bağlı olanlar",
+    "notConnected": "Bağlantı girilmemiş.",
+    "noConnectedDevices": "Bu cihaza bağlı cihaz yok."
   },
   "locations": {
     "title": "Konumlar",
@@ -553,5 +568,38 @@
   "inactiveCompany": {
     "notice": "{name} pasif bir şirket: kayıtları görebilir ve düzenleyebilirsin, ama bitiş uyarıları gönderilmez ve teknisyenler bu şirketi görmez.",
     "manage": "Şirketleri yönet"
+  },
+  "unsaved": {
+    "title": "Kaydedilmemiş değişiklikler var",
+    "description": "Bu sayfadan çıkarsan yaptığın değişiklikler kaybolur.",
+    "stay": "Sayfada kal",
+    "leave": "Çık"
+  },
+  "map": {
+    "title": "Ofis planı",
+    "description": "{company} şirketinin odaları, cihazları ve aralarındaki bağlantılar.",
+    "open": "Ofis planında gör",
+    "noLocation": "Konumu girilmemiş",
+    "emptyRoom": "Bu odada cihaz yok.",
+    "roomCount": "{count} cihaz",
+    "summary": "{devices} cihaz · {links} bağlantı · {loose} bağlantısız",
+    "loose": "bağlantısız",
+    "looseLegend": "Bağlı olduğu cihaz girilmemiş",
+    "hint": "Bir cihazın üzerine gel ya da seç: bağlı olduğu hat ve ona bağlı cihazlar öne çıkar. Bağlantı, cihaz formundaki \"Bağlı olduğu cihaz\" alanından girilir.",
+    "empty": "Bu şirkette henüz cihaz yok.",
+    "connectedTo": "Bağlı olduğu cihaz: {name}",
+    "rack": "Kabin",
+    "view": "Görünüm",
+    "views": {
+      "3d": "3B",
+      "2d": "2B"
+    },
+    "find": "Cihaza git…",
+    "resetView": "Tümünü göster",
+    "noWebgl": "Bu tarayıcı 3B çizimi desteklemiyor; plan 2B gösteriliyor.",
+    "hint3d": "Sürükleyerek döndür, tekerlekle yakınlaştır, sağ tuşla kaydır. Bir cihaza tıkla: bilgisi açılır, bağlı olduğu hat parlar. Bir odanın zeminine çift tıkla: o odaya yaklaşır.",
+    "details": "Cihaz bilgisi",
+    "pluggedIn": "Ona bağlı",
+    "openDevice": "Cihaz sayfasını aç"
   }
 }

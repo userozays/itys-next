@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 const createdAt = () =>
   text("created_at")
@@ -123,6 +123,9 @@ export const assets = sqliteTable(
     hostname: text("hostname"),
     ipAddress: text("ip_address"),
     macAddress: text("mac_address"),
+    /** The device this one is plugged into (switch, modem, a PC for a monitor); same company.
+     *  SQLite cannot add a column with ON DELETE, so deleteAsset() clears these links itself. */
+    connectedToId: integer("connected_to_id").references((): AnySQLiteColumn => assets.id),
     source: text("source", { enum: assetSources }).notNull().default("manual"),
     /** Stable identifier reported by an agent or an import file. */
     externalId: text("external_id"),
@@ -139,6 +142,7 @@ export const assets = sqliteTable(
     index("assets_company_serial_upper").on(t.companyId, sql`upper(${t.serial})`),
     index("assets_company_mac_upper").on(t.companyId, sql`upper(${t.macAddress})`),
     index("assets_company_ip").on(t.companyId, t.ipAddress),
+    index("assets_connected_to").on(t.connectedToId),
   ],
 );
 

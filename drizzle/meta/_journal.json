@@ -99,6 +99,13 @@
       "when": 1795518684013,
       "tag": "0013_technician_key_access",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796199118816,
+      "tag": "0014_asset_connections",
+      "breakpoints": true
     }
   ]
 }

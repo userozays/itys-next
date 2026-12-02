@@ -41,7 +41,8 @@
     "licenses": "Licenses",
     "notifications": "Notifications",
     "inactiveCompanies": "Inactive companies",
-    "inactiveSuffix": "(inactive)"
+    "inactiveSuffix": "(inactive)",
+    "map": "Office plan"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -185,7 +186,10 @@
     "chooseAsset": "Choose a device first.",
     "inactiveCompany": "An inactive company cannot be assigned to a technician.",
     "companyHasRecords": "This company has devices, licenses or locations and cannot be deleted. Make it inactive to keep its records.",
-    "cannotDeleteSelf": "You cannot delete your own account."
+    "cannotDeleteSelf": "You cannot delete your own account.",
+    "connectionSelf": "A device cannot be connected to itself.",
+    "connectionInvalid": "The selected device does not belong to this company.",
+    "connectionLoop": "{name} is already connected to this device; this connection would make a loop."
   },
   "validation": {
     "required": "This field is required.",
@@ -308,7 +312,18 @@
       "soon": "Warranty ending (30 days)",
       "expired": "Warranty ended"
     },
-    "tagChangeWarning": "Once the tag changes, a QR label printed for this device no longer opens it; print a new label."
+    "tagChangeWarning": "Once the tag changes, a QR label printed for this device no longer opens it; print a new label.",
+    "connectedTo": "Connected to",
+    "connectedToPlaceholder": "Search devices…",
+    "connectedToClear": "Remove connection",
+    "connectedToHint": "The switch or modem it is plugged into, or the computer for a monitor. Shown as a line on the office plan.",
+    "pickerEmpty": "No matching device.",
+    "groupNetwork": "Network devices",
+    "groupOther": "Other devices",
+    "connections": "Connections",
+    "connectedDevices": "Connected to this device",
+    "notConnected": "No connection entered.",
+    "noConnectedDevices": "Nothing is connected to this device."
   },
   "locations": {
     "title": "Locations",
@@ -553,5 +568,38 @@
   "inactiveCompany": {
     "notice": "{name} is an inactive company: you can view and edit its records, but no expiry warnings are sent and technicians do not see it.",
     "manage": "Manage companies"
+  },
+  "unsaved": {
+    "title": "You have unsaved changes",
+    "description": "If you leave this page, your changes will be lost.",
+    "stay": "Stay on page",
+    "leave": "Leave"
+  },
+  "map": {
+    "title": "Office plan",
+    "description": "Rooms, devices and the connections between them at {company}.",
+    "open": "See on the office plan",
+    "noLocation": "No location",
+    "emptyRoom": "No devices in this room.",
+    "roomCount": "{count} devices",
+    "summary": "{devices} devices · {links} connections · {loose} not connected",
+    "loose": "not connected",
+    "looseLegend": "No connection entered",
+    "hint": "Point at or select a device: the line it hangs from and the devices plugged into it stand out. Connections are entered in the device form's \"Connected to\" field.",
+    "empty": "No devices in this company yet.",
+    "connectedTo": "Connected to: {name}",
+    "rack": "Cabinet",
+    "view": "View",
+    "views": {
+      "3d": "3D",
+      "2d": "2D"
+    },
+    "find": "Go to device…",
+    "resetView": "Show everything",
+    "noWebgl": "This browser cannot draw 3D; the plan is shown in 2D.",
+    "hint3d": "Drag to rotate, scroll to zoom, right-drag to pan. Click a device to see it and light up its cable. Double-click a room's floor to move closer.",
+    "details": "Device details",
+    "pluggedIn": "Plugged into it",
+    "openDevice": "Open device page"
   }
 }

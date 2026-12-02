@@ -20,6 +20,9 @@ export default defineConfig({
             "--use-fake-device-for-media-stream",
             "--use-fake-ui-for-media-stream",
             `--use-file-for-fake-video-capture=${writeFakeCameraVideo()}`,
+            // WebGL in headless Chromium, for the 3D office plan.
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
           ],
         },
       },

@@ -14,7 +14,7 @@ import { appOrigin, requireActor } from "@/server/auth/context";
 import { can } from "@/server/auth/permissions";
 import { getDb } from "@/server/db/client";
 import { assetLabelUrl, qrSvg } from "@/server/qr";
-import { devicesSharingIp } from "@/server/services/assets";
+import { deviceConnections, devicesSharingIp } from "@/server/services/assets";
 import { getCompany } from "@/server/services/companies";
 import { listLicensesForAsset } from "@/server/services/licenses";
 import { deleteAssetAction } from "../actions";
@@ -43,6 +43,7 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
   const licenses = listLicensesForAsset(getDb(), actor, asset.id);
   const today = todayIso();
   const sharedIp = devicesSharingIp(getDb(), actor, asset.id);
+  const links = deviceConnections(getDb(), actor, asset.id);
   const hasSpecs = [asset.cpu, asset.ramGb, asset.storage, asset.os, asset.hostname, asset.ipAddress, asset.macAddress].some(Boolean);
   const qr = await qrSvg(assetLabelUrl(await appOrigin(), asset.companyId, asset.tag));
 
@@ -175,6 +176,42 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
                 {t("assets.printLabels")}
               </Link>
             ) : null}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle>{t("assets.connections")}</CardTitle>
+            <Link href="/map" className="text-sm underline underline-offset-4">
+              {t("map.open")}
+            </Link>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <dl className="grid gap-4">
+              <Item label={t("assets.connectedTo")}>
+                {links.connectedTo ? (
+                  <Link href={`/assets/${links.connectedTo.id}`} className="underline-offset-4 hover:underline">
+                    {links.connectedTo.name} <span className="font-mono text-xs text-muted-foreground">{links.connectedTo.tag}</span>
+                  </Link>
+                ) : (
+                  <span className="text-muted-foreground">{t("assets.notConnected")}</span>
+                )}
+              </Item>
+              <Item label={t("assets.connectedDevices")}>
+                {links.connected.length === 0 ? (
+                  <span className="text-muted-foreground">{t("assets.noConnectedDevices")}</span>
+                ) : (
+                  <ul className="grid gap-1">
+                    {links.connected.map((d) => (
+                      <li key={d.id}>
+                        <Link href={`/assets/${d.id}`} className="underline-offset-4 hover:underline">
+                          {d.name} <span className="font-mono text-xs text-muted-foreground">{d.tag}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Item>
+            </dl>
           </CardContent>
         </Card>
         <Card>

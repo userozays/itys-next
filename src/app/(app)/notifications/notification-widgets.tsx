@@ -1,8 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { CheckField, Field, FormError, useFormAction } from "@/components/form";
+import { UnsavedChangesGuard } from "@/components/unsaved-changes";
 import { useSafeCall } from "@/components/safe-call";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,10 +41,12 @@ function SettingsForm({
 }) {
   const t = useTranslations();
   const { state, pending, onSubmit } = useFormAction(saveNotificationSettingsAction, () => setSaved(true));
+  const formRef = useRef<HTMLFormElement>(null);
 
   return (
     // Secret fields are cleared by the form reset after a successful save.
-    <form method="post" onSubmit={onSubmit} onChange={() => setSaved(false)} className="grid gap-4">
+    <form ref={formRef} method="post" onSubmit={onSubmit} onChange={() => setSaved(false)} className="grid gap-4">
+      <UnsavedChangesGuard form={formRef} />
       <FormError state={state} />
       <div className="grid gap-4 md:grid-cols-2">
         <Card>

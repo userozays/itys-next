@@ -3,11 +3,14 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { AssetPicker } from "@/components/asset-picker";
 import { ScanIntoField } from "@/components/barcode-scan";
 import { Field, FormError, SelectField, SuggestField, TextareaField, useFormAction } from "@/components/form";
+import { UnsavedChangesGuard } from "@/components/unsaved-changes";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { assetStatuses, assetTypes } from "@/server/db/schema";
+import { Label } from "@/components/ui/label";
+import { assetStatuses, assetTypes, type AssetType } from "@/server/db/schema";
 import type { ModelSpecs } from "@/server/services/assets";
 import { saveAssetAction, suggestModelSpecsAction } from "./actions";
 
@@ -36,25 +39,32 @@ export type AssetFormValues = {
   hostname: string | null;
   ipAddress: string | null;
   macAddress: string | null;
+  connectedToId: number | null;
 };
 
 export function AssetForm({
   asset,
   locations,
   assignees,
+  devices,
 }: {
   asset?: AssetFormValues;
   locations: { id: number; name: string }[];
   /** Names already used in the company, offered while typing "Assigned to". */
   assignees: string[];
+  /** Devices this one can be connected to (same company, not itself, not retired). */
+  devices: { id: number; tag: string; name: string; type: AssetType }[];
 }) {
   const t = useTranslations();
   const { state, pending, onSubmit } = useFormAction(saveAssetAction);
+  const formRef = useRef<HTMLFormElement>(null);
   // Specifications found on another device of the same model, and whether they were applied.
   const [suggestion, setSuggestion] = useState<{ specs: ModelSpecs; applied: boolean }>();
   const lastLookup = useRef("");
   // Printed QR labels carry the tag number, so changing it on a labelled device breaks them (QA UX note).
   const [tagChanged, setTagChanged] = useState(false);
+  const connectionError = state.fieldErrors?.connectedToId;
+  const toItem = (d: { id: number; tag: string; name: string }) => ({ value: String(d.id), label: `${d.name} (${d.tag})` });
 
   function applySpecs(specs: ModelSpecs) {
     for (const field of SPEC_FIELDS) {
@@ -80,7 +90,8 @@ export function AssetForm({
   }
 
   return (
-    <form method="post" onSubmit={onSubmit} className="grid gap-4">
+    <form ref={formRef} method="post" onSubmit={onSubmit} className="grid gap-4">
+      <UnsavedChangesGuard form={formRef} />
       {asset ? <input type="hidden" name="id" value={asset.id} /> : null}
       <FormError state={state} />
 
@@ -168,6 +179,33 @@ export function AssetForm({
             options={[{ value: "", label: t("assets.noLocation") }, ...locations.map((l) => ({ value: String(l.id), label: l.name }))]}
           />
           <SuggestField name="assignedTo" label={t("assets.assignedTo")} state={state} suggestions={assignees} defaultValue={asset?.assignedTo ?? ""} />
+          <div className="grid gap-1.5 sm:col-span-2">
+            <Label htmlFor="connectedToId">{t("assets.connectedTo")}</Label>
+            <AssetPicker
+              id="connectedToId"
+              name="connectedToId"
+              ariaLabel={t("assets.connectedTo")}
+              placeholder={t("assets.connectedToPlaceholder")}
+              emptyText={t("assets.pickerEmpty")}
+              clearLabel={t("assets.connectedToClear")}
+              defaultValue={asset?.connectedToId ? String(asset.connectedToId) : undefined}
+              invalid={Boolean(connectionError)}
+              describedBy={connectionError ? "connectedToId-error" : "connectedToId-hint"}
+              groups={[
+                { value: t("assets.groupNetwork"), items: devices.filter((d) => d.type === "network").map(toItem) },
+                { value: t("assets.groupOther"), items: devices.filter((d) => d.type !== "network").map(toItem) },
+              ]}
+            />
+            {connectionError ? (
+              <p id="connectedToId-error" className="text-xs text-destructive">
+                {connectionError}
+              </p>
+            ) : (
+              <p id="connectedToId-hint" className="text-xs text-muted-foreground">
+                {t("assets.connectedToHint")}
+              </p>
+            )}
+          </div>
         </CardContent>
       </Card>
 

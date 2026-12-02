@@ -142,6 +142,8 @@ export const assetInput = z.object({
   hostname: optionalText(120),
   ipAddress: optionalIp,
   macAddress: optionalMac,
+  /** The device this one is plugged into. */
+  connectedToId: z.number().int().positive().nullable().optional(),
 }).refine((v) => !(v.purchaseDate && v.warrantyEnd && v.warrantyEnd < v.purchaseDate), {
   // QA O5: a warranty cannot end before the device was bought.
   path: ["warrantyEnd"],

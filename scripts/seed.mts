@@ -11,7 +11,8 @@
 import path from "node:path";
 import { todayIso } from "../src/lib/dates";
 import { openDb } from "../src/server/db/client";
-import type { AssetStatus, AssetType, Currency } from "../src/server/db/schema";
+import { eq } from "drizzle-orm";
+import { assets, type AssetStatus, type AssetType, type Currency } from "../src/server/db/schema";
 import { createAsset } from "../src/server/services/assets";
 import { createCompany, updateCompany } from "../src/server/services/companies";
 import { assignLicense, createLicense } from "../src/server/services/licenses";
@@ -144,6 +145,32 @@ const companyIds: number[] = [];
 let assetTotal = 0;
 let licenseTotal = 0;
 
+/**
+ * Wires a company's devices the way a small office usually is, for the office plan:
+ * every network device hangs from the first one (the firewall/core), servers, printers,
+ * computers and phones from the network devices in turn, monitors from a computer in
+ * the same room. Devices in stock or retired, and the "other" kind, stay unconnected.
+ * Uses no random numbers, so the rest of the demo data stays the same.
+ */
+function connectDevices(list: { id: number; type: AssetType; status: AssetStatus; locationId: number | null }[]) {
+  const live = list.filter((d) => d.status === "in_use" || d.status === "in_repair");
+  const nets = live.filter((d) => d.type === "network");
+  const [core, ...switches] = nets;
+  if (!core) return;
+  const link = (id: number, to: number) => db.update(assets).set({ connectedToId: to }).where(eq(assets.id, id)).run();
+  for (const s of switches) link(s.id, core.id);
+  const uplinks = switches.length > 0 ? switches : [core];
+  let turn = 0;
+  for (const d of live) {
+    if (["server", "printer", "computer", "laptop", "phone"].includes(d.type)) link(d.id, uplinks[turn++ % uplinks.length]!.id);
+  }
+  const computers = live.filter((d) => d.type === "computer");
+  for (const m of live.filter((d) => d.type === "monitor")) {
+    const pc = computers.find((c) => c.locationId === m.locationId) ?? computers[0];
+    if (pc) link(m.id, pc.id);
+  }
+}
+
 for (const spec of companySpecs) {
   const company = createCompany(db, admin, { name: spec.name, contact: spec.contact, phone: spec.phone, active: true });
   companyIds.push(company.id);
@@ -152,6 +179,7 @@ for (const spec of companySpecs) {
   const subnet = `10.${company.id}.1`;
   let host = 10;
   const users: number[] = []; // computers and laptops, which take per-device licenses
+  const created: { id: number; type: AssetType; status: AssetStatus; locationId: number | null }[] = [];
 
   for (const [type, perSize] of mix) {
     const count = Math.max(type === "computer" ? 2 : 0, Math.round(perSize * spec.size * (0.75 + random() * 0.5)));
@@ -189,9 +217,11 @@ for (const spec of companySpecs) {
         macAddress: networked ? `00:1A:2B:${company.id.toString(16).padStart(2, "0").toUpperCase()}:${int(16, 255).toString(16).toUpperCase()}:${address.toString(16).padStart(2, "0").toUpperCase()}` : null,
       });
       assetTotal++;
+      created.push({ id: asset.id, type, status, locationId: asset.locationId });
       if (personal && status !== "retired") users.push(asset.id);
     }
   }
+  connectDevices(created);
 
   // Licenses: a handful per company, sized to its number of computers.
   const wanted = Math.max(2, Math.round(3 + spec.size * 2));

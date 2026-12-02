@@ -2,8 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CheckField, Field, FormError, SelectField, TextareaField, useFormAction } from "@/components/form";
+import { UnsavedChangesGuard } from "@/components/unsaved-changes";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { billingPeriods, currencies, licenseKinds } from "@/server/db/schema";
@@ -28,11 +29,13 @@ export type LicenseFormValues = {
 export function LicenseForm({ license }: { license?: LicenseFormValues }) {
   const t = useTranslations();
   const { state, pending, onSubmit } = useFormAction(saveLicenseAction);
+  const formRef = useRef<HTMLFormElement>(null);
   // The renewal period only means something for a subscription.
   const [kind, setKind] = useState(license?.kind ?? "subscription");
 
   return (
-    <form method="post" onSubmit={onSubmit} className="grid gap-4">
+    <form ref={formRef} method="post" onSubmit={onSubmit} className="grid gap-4">
+      <UnsavedChangesGuard form={formRef} />
       {license ? <input type="hidden" name="id" value={license.id} /> : null}
       <FormError state={state} />
 
