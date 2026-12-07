@@ -77,7 +77,9 @@ describe("topology layout", () => {
       const child = layout.nodes.get(e.child)!;
       const parent = layout.nodes.get(e.parent)!;
       expect(first[0]).toBe(child.x);
-      expect(last[0]).toBe(parent.x);
+      // Ends on the parent's box: under it, or at its side.
+      expect(Math.abs(last[0] - parent.x)).toBeLessThanOrEqual(NODE.icon / 2);
+      expect(Math.abs(last[1] - parent.y)).toBeLessThanOrEqual(NODE.icon / 2);
       if (e.parent !== INTERNET) expect(byId.get(e.child)!.connectedToId).toBe(e.parent);
       // Straight runs only.
       for (let i = 1; i < e.points.length; i++) {
@@ -116,5 +118,35 @@ describe("topology layout", () => {
         }
       }
     }
+  });
+
+  it("draws a switch that serves one room inside that room, with a single line out", () => {
+    nextId = 1;
+    const core = device({ type: "network", locationId: 2, name: "Core" });
+    const roomSwitch = device({ type: "network", locationId: 2, connectedToId: core.id, name: "Ofis switch" });
+    const pcs = Array.from({ length: 7 }, (_, i) => device({ connectedToId: roomSwitch.id, name: `PC${i}`, locationId: 1 }));
+    const guest = device({ connectedToId: roomSwitch.id, name: "Depodaki", locationId: 3 });
+    const layout = layoutTopology(locations, [core, roomSwitch, ...pcs, guest], names);
+
+    const office = layout.zones.find((z) => z.name === "Ofis")!;
+    expect(office.switches).toEqual([roomSwitch.id]);
+    expect(layout.nodes.get(roomSwitch.id)!.zone).toBe(office.key);
+    expect(office.count).toBe(7); // the switch itself is not counted among the room's devices
+    expect(office.byType).toEqual({ computer: 7 });
+
+    // Out of the room: the switch's own line, and the device that sits in another room.
+    const leaving = layout.edges.filter((e) => !e.inZone && layout.nodes.get(e.child)!.zone === office.key);
+    expect(leaving.map((e) => e.child)).toEqual([roomSwitch.id]);
+    expect(layout.edges.filter((e) => e.parent === roomSwitch.id && e.inZone)).toHaveLength(7);
+    expect(layout.edges.find((e) => e.child === guest.id)!.inZone).toBe(false);
+  });
+
+  it("keeps a switch in the tiers when its devices are spread over rooms", () => {
+    nextId = 1;
+    const sw = device({ type: "network", name: "Dağıtım" });
+    const pcs = [1, 3, 1, 3].map((l, i) => device({ connectedToId: sw.id, locationId: l, name: `PC${i}` }));
+    const layout = layoutTopology(locations, [sw, ...pcs], names);
+    expect(layout.nodes.get(sw.id)!.zone).toBeNull();
+    expect(layout.zones.every((z) => z.switches.length === 0)).toBe(true);
   });
 });

@@ -43,6 +43,7 @@ export type TopologyProps = {
   focus: TopologyFocus;
   onHover: (id: number | null) => void;
   onSelect: (id: number | null) => void;
+  reducedMotion: boolean;
 };
 
 type View = { x: number; y: number; scale: number };
@@ -50,6 +51,38 @@ const MIN_SCALE = 0.15;
 const MAX_SCALE = 3;
 const clampScale = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 const shorten = (text: string, max = 15) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+/** Below this zoom the rooms close into a summary; below IP_FROM addresses are hidden. */
+const COLLAPSE_BELOW = 0.5;
+const IP_FROM = 0.75;
+
+const lengthOf = (points: [number, number][]) =>
+  points.reduce((sum, [x, y], i) => (i === 0 ? 0 : sum + Math.hypot(x - points[i - 1]![0], y - points[i - 1]![1])), 0);
+
+/** What a closed room holds: an icon and a count per kind of device. */
+function ZoneSummary({ zone }: { zone: TopologyLayout["zones"][number] }) {
+  const kinds = (Object.keys(ICONS) as AssetType[]).filter((k) => zone.byType[k]);
+  const top = zone.y + 40 + (zone.switches.length > 0 ? 92 : 0);
+  const midY = top + (zone.y + zone.height - top) / 2;
+  const step = 78;
+  const startX = zone.x + zone.width / 2 - ((kinds.length - 1) * step) / 2;
+  return (
+    <g aria-hidden>
+      {kinds.map((k, i) => {
+        const Icon = ICONS[k];
+        const x = startX + i * step;
+        return (
+          <g key={k} transform={`translate(${x} ${midY})`}>
+            <Icon x={-26} y={-14} width={28} height={28} className="text-muted-foreground" />
+            <text x={8} y={9} className="fill-foreground text-[26px] font-medium">
+              {zone.byType[k]}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
 
 /** Room left at the top for the finder and room shortcuts that sit over the drawing. */
 const TOP_BAR = 60;
@@ -65,7 +98,7 @@ function fitBox(box: { x: number; y: number; width: number; height: number }, si
  * The network as a diagram (like a network simulator): internet, network gear in
  * tiers, devices grouped by room. Drag to move, wheel to zoom where the pointer is.
  */
-export function Topology({ locations, devices, grouped, highlighted, selectedId, focus, onHover, onSelect }: TopologyProps) {
+export function Topology({ locations, devices, grouped, highlighted, selectedId, focus, onHover, onSelect, reducedMotion }: TopologyProps) {
   const t = useTranslations();
   const layout: TopologyLayout = useMemo(
     () => layoutTopology(locations, devices, { noLocation: t("map.noLocation"), loose: t("map.looseGroup"), all: t("map.allDevices") }, grouped),
@@ -163,6 +196,30 @@ export function Topology({ locations, devices, grouped, highlighted, selectedId,
     if (d && !d.moved) onSelect(d.device);
   };
 
+  // From afar the rooms close into a summary and addresses are hidden; up close everything shows.
+  const collapsed = view.scale < COLLAPSE_BELOW;
+  const showIp = view.scale >= IP_FROM;
+  const roomSwitches = useMemo(() => new Set(layout.zones.flatMap((z) => z.switches)), [layout]);
+
+  // A device reaches the internet when it and everything above it is in use: its line carries light.
+  const reachable = useMemo(() => {
+    const byId = new Map(devices.map((d) => [d.id, d]));
+    const memo = new Map<number, boolean>();
+    const check = (id: number, seen = new Set<number>()): boolean => {
+      if (memo.has(id)) return memo.get(id)!;
+      const d = byId.get(id);
+      let ok = false;
+      if (d && d.status === "in_use" && !seen.has(id)) {
+        seen.add(id);
+        const parent = d.connectedToId != null && byId.has(d.connectedToId) ? d.connectedToId : null;
+        ok = parent == null ? d.type === "network" : check(parent, seen);
+      }
+      memo.set(id, ok);
+      return ok;
+    };
+    return check;
+  }, [devices]);
+
   const lit = (id: number) => highlighted == null || highlighted.has(id);
   const edgeOn = (child: number, parent: number) => highlighted != null && highlighted.has(child) && (parent === INTERNET || highlighted.has(parent));
   const path = (points: [number, number][]) => points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
@@ -202,25 +259,50 @@ export function Topology({ locations, devices, grouped, highlighted, selectedId,
                 {z.name}
                 <tspan className="fill-muted-foreground font-normal"> · {t("map.roomCount", { count: z.count })}</tspan>
               </text>
+              {collapsed ? <ZoneSummary zone={z} /> : null}
             </g>
           ))}
 
-          {layout.edges.map((e) => (
-            <path
-              key={`${e.child}-${e.parent}`}
-              d={path(e.points)}
-              fill="none"
-              className={cn("stroke-muted-foreground transition-opacity", highlighted != null ? "opacity-15" : "opacity-45")}
-              strokeWidth={1.2}
-              strokeLinejoin="round"
-            />
-          ))}
+          {layout.edges
+            .filter((e) => !(collapsed && e.inZone))
+            .map((e) => (
+              <path
+                key={`${e.child}-${e.parent}`}
+                d={path(e.points)}
+                fill="none"
+                className={cn("stroke-muted-foreground transition-opacity", highlighted != null ? "opacity-15" : e.inZone ? "opacity-30" : "opacity-50")}
+                strokeWidth={e.inZone ? 1 : 1.4}
+                strokeLinejoin="round"
+              />
+            ))}
           {/* Lines of the device in focus, on top of the others. */}
           {layout.edges
             .filter((e) => edgeOn(e.child, e.parent))
             .map((e) => (
               <path key={`on-${e.child}`} d={path(e.points)} fill="none" className="stroke-primary" strokeWidth={2.6} strokeLinejoin="round" />
             ))}
+          {/* Light running down every line that reaches the internet; blue and faster on the line in focus. */}
+          {reducedMotion
+            ? null
+            : layout.edges
+                .filter((e) => reachable(e.child) && (highlighted == null ? !(collapsed && e.inZone) : edgeOn(e.child, e.parent)))
+                .map((e) => {
+                  const on = highlighted != null;
+                  const seconds = Math.max(0.8, lengthOf(e.points) / (on ? 220 : 110));
+                  return (
+                    <circle key={`pulse-${e.child}`} r={on ? 4 : 3} className={on ? "fill-primary" : "fill-emerald-500"} data-pulse>
+                      <animateMotion
+                        dur={`${seconds}s`}
+                        begin={`-${((e.child * 0.37) % 1) * seconds}s`}
+                        repeatCount="indefinite"
+                        path={path(e.points)}
+                        keyPoints="1;0"
+                        keyTimes="0;1"
+                        calcMode="linear"
+                      />
+                    </circle>
+                  );
+                })}
 
           {(() => {
             const n = layout.nodes.get(INTERNET)!;
@@ -239,6 +321,8 @@ export function Topology({ locations, devices, grouped, highlighted, selectedId,
           {devices.map((d) => {
             const n = layout.nodes.get(d.id);
             if (!n) return null;
+            // Closed rooms show their summary instead, except their switches and the device in focus.
+            if (collapsed && n.zone != null && !roomSwitches.has(d.id) && !(highlighted?.has(d.id) || selectedId === d.id)) return null;
             const Icon = ICONS[d.type];
             const selected = selectedId === d.id;
             const on = highlighted != null && highlighted.has(d.id);
@@ -285,7 +369,7 @@ export function Topology({ locations, devices, grouped, highlighted, selectedId,
                 <text y={half + 15} textAnchor="middle" className="fill-foreground text-[11.5px]">
                   {shorten(d.name)}
                 </text>
-                {d.ipAddress ? (
+                {d.ipAddress && showIp ? (
                   <text y={half + 29} textAnchor="middle" className="fill-muted-foreground font-mono text-[10.5px]">
                     {d.ipAddress}
                   </text>

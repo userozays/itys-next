@@ -146,24 +146,37 @@ let assetTotal = 0;
 let licenseTotal = 0;
 
 /**
- * Wires a company's devices the way a small office usually is, for the office plan:
- * every network device hangs from the first one (the firewall/core), servers, printers,
- * computers and phones from the network devices in turn, monitors from a computer in
- * the same room, spread over its computers. Devices in stock or retired, and the
+ * Wires a company's devices the way a small office usually is, for the network map:
+ * the first network device is the core; each other one becomes the switch of a room
+ * and hangs from the core; servers hang from the core; printers, computers and phones
+ * from their room's switch (the core where the room has none); monitors from a computer
+ * in the same room, spread over its computers. Devices in stock or retired, and the
  * "other" kind, stay unconnected.
  * Uses no random numbers, so the rest of the demo data stays the same.
  */
-function connectDevices(list: { id: number; type: AssetType; status: AssetStatus; locationId: number | null }[]) {
+function connectDevices(list: { id: number; type: AssetType; status: AssetStatus; locationId: number | null }[], serverRoom: number) {
   const live = list.filter((d) => d.status === "in_use" || d.status === "in_repair");
   const nets = live.filter((d) => d.type === "network");
   const [core, ...switches] = nets;
   if (!core) return;
   const link = (id: number, to: number) => db.update(assets).set({ connectedToId: to }).where(eq(assets.id, id)).run();
-  for (const s of switches) link(s.id, core.id);
-  const uplinks = switches.length > 0 ? switches : [core];
-  let turn = 0;
+  // As in a real office, each room gets a switch of its own (the busiest rooms first,
+  // as far as the switches go); the room's devices plug into it. The rest use the core.
+  const endTypes = ["printer", "computer", "laptop", "phone"];
+  const perRoom = new Map<number, number>();
+  for (const d of live) if (endTypes.includes(d.type) && d.locationId != null && d.locationId !== serverRoom) perRoom.set(d.locationId, (perRoom.get(d.locationId) ?? 0) + 1);
+  const rooms = [...perRoom].sort((a, b) => b[1] - a[1]).map(([room]) => room);
+  const roomSwitch = new Map<number, number>();
+  switches.forEach((s, i) => {
+    link(s.id, core.id);
+    const room = rooms[i];
+    if (room == null) return;
+    db.update(assets).set({ locationId: room }).where(eq(assets.id, s.id)).run();
+    roomSwitch.set(room, s.id);
+  });
   for (const d of live) {
-    if (["server", "printer", "computer", "laptop", "phone"].includes(d.type)) link(d.id, uplinks[turn++ % uplinks.length]!.id);
+    if (d.type === "server") link(d.id, core.id);
+    else if (endTypes.includes(d.type)) link(d.id, (d.locationId != null && roomSwitch.get(d.locationId)) || core.id);
   }
   // Monitors go round the computers of their room, one each before any gets a second.
   const computers = live.filter((d) => d.type === "computer");
@@ -231,7 +244,7 @@ for (const spec of companySpecs) {
       if (personal && status !== "retired") users.push(asset.id);
     }
   }
-  connectDevices(created);
+  connectDevices(created, serverRoom);
 
   // Licenses: a handful per company, sized to its number of computers.
   const wanted = Math.max(2, Math.round(3 + spec.size * 2));

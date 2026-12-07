@@ -65,6 +65,8 @@ test("the network map draws rooms, devices and a line for each connection", asyn
   await expect(sw).toBeVisible();
   await expect(pc).toBeVisible();
   await expect(topology.locator("path")).not.toHaveCount(0);
+  // Lines that reach the internet carry moving light.
+  await expect(topology.locator("[data-pulse]")).not.toHaveCount(0);
 
   // Focusing a device lights up what it hangs from.
   await pc.focus();

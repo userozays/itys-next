@@ -233,6 +233,7 @@ export function MapView({
             focus={focus}
             onHover={setHovered}
             onSelect={setSelected}
+            reducedMotion={reducedMotion}
           />
         ) : webgl ? (
           <Office3D
