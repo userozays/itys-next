@@ -138,7 +138,7 @@ const companySpecs: CompanySpec[] = [
   { name: "Ege Tarım (eski müşteri)", contact: "Umut Kara", phone: "0256 555 11 11", size: 0.4, locations: ["Ofis"], active: false },
 ];
 
-const adminId = await createFirstAdmin(db, { username: "admin", name: "Demo Yönetici", password: "demo-admin-2026" });
+const adminId = await createFirstAdmin(db, { username: "admin", name: "Demo Yönetici", password: "110623" });
 const admin = { id: adminId, username: "admin", name: "Demo Yönetici", role: "admin" as const, canSeeLicenseKeys: false };
 
 const companyIds: number[] = [];
@@ -149,7 +149,8 @@ let licenseTotal = 0;
  * Wires a company's devices the way a small office usually is, for the office plan:
  * every network device hangs from the first one (the firewall/core), servers, printers,
  * computers and phones from the network devices in turn, monitors from a computer in
- * the same room. Devices in stock or retired, and the "other" kind, stay unconnected.
+ * the same room, spread over its computers. Devices in stock or retired, and the
+ * "other" kind, stay unconnected.
  * Uses no random numbers, so the rest of the demo data stays the same.
  */
 function connectDevices(list: { id: number; type: AssetType; status: AssetStatus; locationId: number | null }[]) {
@@ -164,10 +165,16 @@ function connectDevices(list: { id: number; type: AssetType; status: AssetStatus
   for (const d of live) {
     if (["server", "printer", "computer", "laptop", "phone"].includes(d.type)) link(d.id, uplinks[turn++ % uplinks.length]!.id);
   }
+  // Monitors go round the computers of their room, one each before any gets a second.
   const computers = live.filter((d) => d.type === "computer");
+  const handedOut = new Map<number | null, number>();
   for (const m of live.filter((d) => d.type === "monitor")) {
-    const pc = computers.find((c) => c.locationId === m.locationId) ?? computers[0];
-    if (pc) link(m.id, pc.id);
+    const inRoom = computers.filter((c) => c.locationId === m.locationId);
+    const pool = inRoom.length > 0 ? inRoom : computers;
+    if (pool.length === 0) continue;
+    const n = handedOut.get(m.locationId) ?? 0;
+    handedOut.set(m.locationId, n + 1);
+    link(m.id, pool[n % pool.length]!.id);
   }
 }
 
@@ -175,7 +182,10 @@ for (const spec of companySpecs) {
   const company = createCompany(db, admin, { name: spec.name, contact: spec.contact, phone: spec.phone, active: true });
   companyIds.push(company.id);
   const locationIds = spec.locations.map((name) => createLocation(db, admin, company.id, { name }).id);
-  const serverRoom = locationIds[spec.locations.findIndex((n) => n.includes("Sistem"))] ?? locationIds[0]!;
+  const systemRoomIndex = spec.locations.findIndex((n) => n.includes("Sistem"));
+  const serverRoom = locationIds[systemRoomIndex] ?? locationIds[0]!;
+  // Nobody sits in the system room: computers, phones and monitors go to the other rooms.
+  const workRooms = systemRoomIndex >= 0 && locationIds.length > 1 ? locationIds.filter((id) => id !== serverRoom) : locationIds;
   const subnet = `10.${company.id}.1`;
   let host = 10;
   const users: number[] = []; // computers and laptops, which take per-device licenses
@@ -203,7 +213,7 @@ for (const spec of companySpecs) {
         brand: model.brand,
         model: model.model,
         serial: `${model.brand.slice(0, 2).toUpperCase()}${int(1000000, 9999999)}`,
-        locationId: infra ? serverRoom : pick(locationIds),
+        locationId: infra ? serverRoom : pick(type === "printer" || type === "other" ? locationIds : workRooms),
         assignedTo: personal && status === "in_use" ? person() : null,
         purchaseDate: warrantyDays === null ? null : inDays(warrantyDays - 1095),
         warrantyEnd: warrantyDays === null ? null : inDays(warrantyDays),

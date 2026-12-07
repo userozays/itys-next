@@ -27,7 +27,7 @@ export default async function MapPage({ searchParams }: PageProps<"/map">) {
     );
   }
   const { locations, devices } = officeMap(getDb(), actor, company.id);
-  const view = (await searchParams).view === "2d" ? "2d" : "3d";
+  const view = (await searchParams).view === "office" ? "office" : "topology";
 
   return (
     <>

@@ -28,6 +28,7 @@ export function AssetPicker({
   id,
   invalid,
   describedBy,
+  portalContainer,
 }: {
   name: string;
   groups: PickerGroup[];
@@ -43,6 +44,8 @@ export function AssetPicker({
   id?: string;
   invalid?: boolean;
   describedBy?: string;
+  /** Where the list opens; needed inside a full-screen element. Default: the page. */
+  portalContainer?: HTMLElement | null;
 }) {
   const nonEmpty = groups.filter((g) => g.items.length > 0);
   const initial = defaultValue ? (nonEmpty.flatMap((g) => g.items).find((i) => i.value === defaultValue) ?? null) : null;
@@ -82,7 +85,7 @@ export function AssetPicker({
           <ChevronDownIcon className="size-4" aria-hidden />
         </Combobox.Trigger>
       </Combobox.InputGroup>
-      <Combobox.Portal>
+      <Combobox.Portal container={portalContainer ?? undefined}>
         <Combobox.Positioner side="bottom" align="start" sideOffset={4} className="isolate z-50">
           <Combobox.Popup className="max-h-[min(22rem,var(--available-height))] w-(--anchor-width) min-w-56 overflow-y-auto overscroll-contain rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10">
             <Combobox.Empty>

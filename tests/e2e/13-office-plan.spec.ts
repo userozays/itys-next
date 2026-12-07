@@ -53,23 +53,27 @@ test("a connection that would make a loop is refused", async ({ page }) => {
   await expect(page.getByText("Muhasebe PC zaten bu cihaza bağlı; böyle bir bağlantı döngü olur.")).toBeVisible();
 });
 
-test("the 2D office plan draws rooms, devices and a line for each connection", async ({ page }) => {
+test("the network map draws rooms, devices and a line for each connection", async ({ page }) => {
   await signInAdmin(page);
-  await page.getByRole("link", { name: "Ofis planı" }).first().click();
-  await expect(page.getByRole("heading", { name: "Ofis planı" })).toBeVisible();
-  await page.getByRole("link", { name: "2B", exact: true }).click();
-  await expect(page).toHaveURL(/\/map\?view=2d$/);
+  await page.getByRole("link", { name: "Ağ haritası" }).first().click();
+  await expect(page.getByRole("heading", { name: "Ağ haritası" })).toBeVisible();
 
-  const room = page.getByRole("region", { name: "Merkez Ofis" });
-  await expect(room.getByRole("link", { name: /^Ana Switch/ })).toBeVisible();
-  await expect(room.getByRole("link", { name: /Muhasebe PC/ }).first()).toBeVisible();
-  await expect(page.getByTestId("map-lines").locator("path")).not.toHaveCount(0);
+  const topology = page.getByTestId("topology");
+  await expect(topology.locator("[data-zone]").filter({ hasText: "Merkez Ofis" })).toBeVisible();
+  const sw = topology.getByRole("button", { name: /^Ana Switch/ });
+  const pc = topology.getByRole("button", { name: /^Muhasebe PC/ }).first();
+  await expect(sw).toBeVisible();
+  await expect(pc).toBeVisible();
+  await expect(topology.locator("path")).not.toHaveCount(0);
 
   // Focusing a device lights up what it hangs from.
-  await room.getByRole("link", { name: /Muhasebe PC.*Ana Switch/ }).focus();
-  await expect(room.getByRole("link", { name: /^Ana Switch/ })).toHaveClass(/ring-primary/);
+  await pc.focus();
+  await expect(sw.locator(":scope > rect")).toHaveClass(/stroke-primary/);
 
-  await room.getByRole("link", { name: /^Ana Switch/ }).click();
+  await sw.click();
+  const details = page.getByRole("complementary", { name: "Cihaz bilgisi" });
+  await expect(details).toContainText("Ana Switch");
+  await details.getByRole("link", { name: "Cihaz sayfasını aç" }).click();
   await expect(page.getByRole("heading", { name: "Ana Switch" })).toBeVisible();
 });
 

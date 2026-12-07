@@ -42,7 +42,7 @@
     "notifications": "Bildirimler",
     "inactiveCompanies": "Pasif şirketler",
     "inactiveSuffix": "(pasif)",
-    "map": "Ofis planı"
+    "map": "Ağ haritası"
   },
   "auth": {
     "loginTitle": "Giriş yap",
@@ -576,30 +576,37 @@
     "leave": "Çık"
   },
   "map": {
-    "title": "Ofis planı",
-    "description": "{company} şirketinin odaları, cihazları ve aralarındaki bağlantılar.",
-    "open": "Ofis planında gör",
+    "title": "Ağ haritası",
+    "description": "{company} şirketinin ağı: cihazlar ve aralarındaki bağlantılar.",
+    "open": "Ağ haritasında gör",
     "noLocation": "Konumu girilmemiş",
-    "emptyRoom": "Bu odada cihaz yok.",
     "roomCount": "{count} cihaz",
-    "summary": "{devices} cihaz · {links} bağlantı · {loose} bağlantısız",
-    "loose": "bağlantısız",
-    "looseLegend": "Bağlı olduğu cihaz girilmemiş",
-    "hint": "Bir cihazın üzerine gel ya da seç: bağlı olduğu hat ve ona bağlı cihazlar öne çıkar. Bağlantı, cihaz formundaki \"Bağlı olduğu cihaz\" alanından girilir.",
     "empty": "Bu şirkette henüz cihaz yok.",
-    "connectedTo": "Bağlı olduğu cihaz: {name}",
-    "rack": "Kabin",
     "view": "Görünüm",
     "views": {
-      "3d": "3B",
-      "2d": "2B"
+      "topology": "Topoloji",
+      "office": "Ofis 3B"
     },
     "find": "Cihaza git…",
     "resetView": "Tümünü göster",
-    "noWebgl": "Bu tarayıcı 3B çizimi desteklemiyor; plan 2B gösteriliyor.",
-    "hint3d": "Sürükleyerek döndür, tekerlekle yakınlaştır, sağ tuşla kaydır. Bir cihaza tıkla: bilgisi açılır, bağlı olduğu hat parlar. Bir odanın zeminine çift tıkla: o odaya yaklaşır.",
+    "noWebgl": "Bu tarayıcı 3B çizimi desteklemiyor; topoloji gösteriliyor.",
+    "hint3d": "Sürükleyerek kaydır, tekerlekle imlecin olduğu yere yakınlaştır. Döndürmek, tam ekran ve baştaki görünüm için sağ alttaki düğmeler; sağ tuşla da döner. Bir cihaza tıkla ya da sahnenin üstündeki oda adlarından birine bas.",
     "details": "Cihaz bilgisi",
     "pluggedIn": "Ona bağlı",
-    "openDevice": "Cihaz sayfasını aç"
+    "openDevice": "Cihaz sayfasını aç",
+    "rooms": "Odalar",
+    "controls": "Görünüm düğmeleri",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "turnLeft": "Sola çevir",
+    "turnRight": "Sağa çevir",
+    "fullscreen": "Tam ekran",
+    "exitFullscreen": "Tam ekrandan çık",
+    "hintTopology": "Sürükleyerek kaydır, tekerlekle imlecin olduğu yere yakınlaştır. Bir cihaza tıkla: internete kadar yolu ve ona bağlı cihazlar öne çıkar. Bağlantı, cihaz formundaki \"Bağlı olduğu cihaz\" alanından girilir.",
+    "looseGroup": "Bağlantısı girilmemiş",
+    "allDevices": "Tüm cihazlar",
+    "internet": "İnternet",
+    "groupByRoom": "Odalara göre grupla",
+    "topologyLabel": "Ağ topolojisi"
   }
 }

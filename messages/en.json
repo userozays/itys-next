@@ -42,7 +42,7 @@
     "notifications": "Notifications",
     "inactiveCompanies": "Inactive companies",
     "inactiveSuffix": "(inactive)",
-    "map": "Office plan"
+    "map": "Network map"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -576,30 +576,37 @@
     "leave": "Leave"
   },
   "map": {
-    "title": "Office plan",
-    "description": "Rooms, devices and the connections between them at {company}.",
-    "open": "See on the office plan",
+    "title": "Network map",
+    "description": "The network at {company}: devices and the connections between them.",
+    "open": "See on the network map",
     "noLocation": "No location",
-    "emptyRoom": "No devices in this room.",
     "roomCount": "{count} devices",
-    "summary": "{devices} devices · {links} connections · {loose} not connected",
-    "loose": "not connected",
-    "looseLegend": "No connection entered",
-    "hint": "Point at or select a device: the line it hangs from and the devices plugged into it stand out. Connections are entered in the device form's \"Connected to\" field.",
     "empty": "No devices in this company yet.",
-    "connectedTo": "Connected to: {name}",
-    "rack": "Cabinet",
     "view": "View",
     "views": {
-      "3d": "3D",
-      "2d": "2D"
+      "topology": "Topology",
+      "office": "Office 3D"
     },
     "find": "Go to device…",
     "resetView": "Show everything",
-    "noWebgl": "This browser cannot draw 3D; the plan is shown in 2D.",
-    "hint3d": "Drag to rotate, scroll to zoom, right-drag to pan. Click a device to see it and light up its cable. Double-click a room's floor to move closer.",
+    "noWebgl": "This browser cannot draw 3D; the topology is shown.",
+    "hint3d": "Drag to move, scroll to zoom where the pointer is. The buttons at the bottom right turn the view, go full screen and return to the start; the right mouse button turns it too. Click a device, or press a room name at the top of the scene.",
     "details": "Device details",
     "pluggedIn": "Plugged into it",
-    "openDevice": "Open device page"
+    "openDevice": "Open device page",
+    "rooms": "Rooms",
+    "controls": "View buttons",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "turnLeft": "Turn left",
+    "turnRight": "Turn right",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Leave full screen",
+    "hintTopology": "Drag to move, scroll to zoom where the pointer is. Click a device: its route to the internet and what is plugged into it stand out. Connections are entered in the device form's \"Connected to\" field.",
+    "looseGroup": "No connection entered",
+    "allDevices": "All devices",
+    "internet": "Internet",
+    "groupByRoom": "Group by room",
+    "topologyLabel": "Network topology"
   }
 }
