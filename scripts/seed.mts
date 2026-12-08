@@ -191,6 +191,36 @@ function connectDevices(list: { id: number; type: AssetType; status: AssetStatus
   }
 }
 
+/**
+ * Gives every desktop in use a monitor of its own, plugged into it: a desktop with no
+ * screen looks broken on the office plan. Uses no random numbers, so the rest of the
+ * demo data stays the same.
+ */
+function addMissingMonitors(companyId: number) {
+  const rows = db
+    .select({ id: assets.id, type: assets.type, status: assets.status, name: assets.name, locationId: assets.locationId, connectedToId: assets.connectedToId })
+    .from(assets)
+    .where(eq(assets.companyId, companyId))
+    .all();
+  const served = new Set(rows.filter((r) => r.type === "monitor" && r.connectedToId != null).map((r) => r.connectedToId));
+  rows
+    .filter((r) => r.type === "computer" && r.status === "in_use" && !served.has(r.id))
+    .forEach((pc, i) => {
+      const model = models.monitor[i % models.monitor.length]!;
+      createAsset(db, admin, companyId, {
+        name: pc.name.replace(/ PC \d+$/, " Monitör"),
+        type: "monitor",
+        status: "in_use",
+        brand: model.brand,
+        model: model.model,
+        serial: `MN${String(pc.id).padStart(7, "0")}`,
+        locationId: pc.locationId,
+        connectedToId: pc.id,
+      });
+      assetTotal++;
+    });
+}
+
 for (const spec of companySpecs) {
   const company = createCompany(db, admin, { name: spec.name, contact: spec.contact, phone: spec.phone, active: true });
   companyIds.push(company.id);
@@ -245,6 +275,7 @@ for (const spec of companySpecs) {
     }
   }
   connectDevices(created, serverRoom);
+  addMissingMonitors(company.id);
 
   // Licenses: a handful per company, sized to its number of computers.
   const wanted = Math.max(2, Math.round(3 + spec.size * 2));

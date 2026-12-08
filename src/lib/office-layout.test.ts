@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DESK, floorRoute, layoutOffice, type LayoutDevice } from "./office-layout";
+import { DESK, EXTRA, floorRoute, layoutOffice, roomTheme, type LayoutDevice } from "./office-layout";
 
 let nextId = 1;
 const device = (overrides: Partial<LayoutDevice>): LayoutDevice => ({
@@ -35,6 +35,30 @@ const overlap = (a: { x: number; z: number; w: number; d: number }, b: typeof a)
   a.x < b.x + b.w && b.x < a.x + a.w && a.z < b.z + b.d && b.z < a.z + a.d;
 
 describe("office layout", () => {
+  it("tells the kind of room from its name, with Turkish letters or without", () => {
+    expect(roomTheme("Sistem Odası")).toBe("system");
+    expect(roomTheme("Toplantı Odası")).toBe("meeting");
+    expect(roomTheme("DEPO")).toBe("storage");
+    expect(roomTheme("Kalite Laboratuvarı")).toBe("lab");
+    expect(roomTheme("Atölye")).toBe("workshop");
+    expect(roomTheme("Müdürlük")).toBe("executive");
+    expect(roomTheme("Öğretmenler Odası")).toBe("library");
+    expect(roomTheme("Mağaza")).toBe("reception");
+    expect(roomTheme("Merkez Ofis")).toBe("office");
+    expect(roomTheme("Hat Ofisi")).toBe("workshop");
+  });
+
+  it("gives a storage room shelving even when nobody sits there, and a system room no furniture", () => {
+    nextId = 1;
+    const rooms = [
+      { id: 1, name: "Depo" },
+      { id: 2, name: "Sistem Odası" },
+    ];
+    const layout = layoutOffice(rooms, [device({ type: "printer", locationId: 1 }), device({ type: "network", locationId: 2 })], "Konumu yok");
+    expect(layout.furniture).toEqual([expect.objectContaining({ roomKey: "1", kind: "shelving" })]);
+    expect(layout.lobby).toBeNull(); // no one sits in this office
+  });
+
   it("places every device inside its own room", () => {
     const { devices, layout } = office();
     for (const d of devices) {
@@ -60,6 +84,18 @@ describe("office layout", () => {
     expect(layout.racks).toHaveLength(1);
     expect(layout.placements.get(firewall.id)).toMatchObject({ slot: "rack" });
     expect(layout.placements.get(server.id)!.y).toBeGreaterThan(layout.placements.get(firewall.id)!.y);
+  });
+
+  it("hangs an office room's own switch in a small wall cabinet instead of a floor cabinet", () => {
+    const office = { id: 9, name: "Muhasebe" };
+    const sw = { id: 100, type: "network" as const, locationId: 9, connectedToId: null, assignedTo: null };
+    const pc = { id: 101, type: "computer" as const, locationId: 9, connectedToId: 100, assignedTo: "Ayşe" };
+    const layout = layoutOffice([office], [sw, pc], "Konumu yok");
+    expect(layout.racks).toEqual([expect.objectContaining({ wall: true, units: 1 })]);
+    const p = layout.placements.get(sw.id)!;
+    expect(p).toMatchObject({ slot: "cabinet" });
+    expect(p.y).toBeGreaterThan(DESK.height); // off the floor
+    expect(p.z).toBeLessThan(layout.desks[0]!.z - DESK.depth / 2); // behind the desks, on the wall
   });
 
   it("gives each person one desk with their computer, monitor and phone on it", () => {
@@ -114,11 +150,43 @@ describe("office layout", () => {
       expect(span.to).toBeLessThanOrEqual(desk!.x + DESK.width / 2);
       if (i > 0) expect(span.from).toBeGreaterThanOrEqual(spans[i - 1]!.to);
     });
-    // The case stands on the floor under the desk.
-    expect(layout.placements.get(pc.id)!.y).toBe(0);
+    // The case stands on the desk, beside the monitors, where it is easy to click.
+    const pcAt = layout.placements.get(pc.id)!;
+    expect(pcAt.y).toBe(DESK.height);
+    expect(pcAt.x).toBeGreaterThan(spans[spans.length - 1]!.to);
   });
 
-  it("routes a cable between rooms through doors and corridors, never through another room", () => {
+  it("sets desks in groups where two face each other, with a meeting table beside a busy room's desks", () => {
+    nextId = 1;
+    const pcs = Array.from({ length: 6 }, (_, i) => device({ type: "computer", assignedTo: `K${i}` }));
+    const layout = layoutOffice([{ id: 1, name: "Ofis" }], pcs, "Konumu yok");
+    const [a, b] = layout.desks;
+    expect([a!.facing, b!.facing]).toEqual([1, -1]);
+    expect(a!.x).toBe(b!.x);
+    expect(Math.abs(a!.z - b!.z)).toBeLessThan(DESK.depth + 0.05); // back to back
+    expect(layout.furniture).toEqual([expect.objectContaining({ kind: "meeting", roomKey: "1" })]);
+    const room = layout.rooms[0]!;
+    const table = layout.furniture[0]!;
+    expect(table.x + EXTRA.width / 2).toBeLessThanOrEqual(room.x + room.width);
+    expect(Math.min(...layout.desks.map((d) => d.x - DESK.width / 2))).toBeGreaterThan(room.x);
+    for (const d of layout.desks) expect(d.x + DESK.width / 2).toBeLessThan(table.x - EXTRA.width / 2);
+  });
+
+  it("puts a phone or monitor with no owner and no computer on a desk that lacks one, not on a desk of its own", () => {
+    nextId = 1;
+    const a = device({ type: "computer", assignedTo: "Ayşe" });
+    const b = device({ type: "computer", assignedTo: "Can" });
+    const phones = [1, 2].map(() => device({ type: "phone" }));
+    const layout = layoutOffice([{ id: 1, name: "Ofis" }], [a, b, ...phones], "Konumu yok");
+    expect(layout.desks).toHaveLength(2);
+    const deskAt = (id: number) => {
+      const p = layout.placements.get(id)!;
+      return layout.desks.findIndex((d) => Math.abs(d.x - p.x) < DESK.width / 2 && Math.abs(d.z - p.z) < DESK.depth / 2);
+    };
+    expect(new Set(phones.map((p) => deskAt(p.id)))).toEqual(new Set([0, 1]));
+  });
+
+  it("routes a cable between rooms through doors and corridors, never through another room or the lobby", () => {
     nextId = 1;
     const rooms = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, name: i === 0 ? "Sistem Odası" : `Oda ${i}` }));
     const core = device({ type: "network", locationId: 1 });
@@ -128,6 +196,11 @@ describe("office layout", () => {
 
     // A point strictly inside a room (walls excluded).
     const inside = (x: number, z: number, r: (typeof layout.rooms)[number]) => x > r.x + 0.01 && x < r.x + r.width - 0.01 && z > r.z + 0.01 && z < r.z + r.depth - 0.01;
+    // The lobby is open floor, but no cable runs across it either.
+    const lobby = layout.lobby!;
+    expect(lobby).not.toBeNull();
+    for (const r of layout.rooms) expect(overlap({ x: r.x, z: r.z, w: r.width, d: r.depth }, { x: lobby.x, z: lobby.z, w: lobby.width, d: lobby.depth })).toBe(false);
+    const inLobby = (x: number, z: number) => x > lobby.x + 0.01 && x < lobby.x + lobby.width - 0.01 && z > lobby.z + 0.01 && z < lobby.z + lobby.depth - 0.01;
     for (const pc of pcs) {
       const from = layout.placements.get(pc.id)!;
       const to = layout.placements.get(core.id)!;
@@ -140,6 +213,7 @@ describe("office layout", () => {
         for (let t = 0; t <= 1; t += 0.05) {
           const x = x1 + (x2 - x1) * t;
           const z = z1 + (z2 - z1) * t;
+          expect(inLobby(x, z), `${pc.id} crosses the lobby`).toBe(false);
           for (const r of layout.rooms) {
             if (r.key === from.roomKey || r.key === to.roomKey) continue;
             expect(inside(x, z, r), `${pc.id} crosses ${r.name}`).toBe(false);
