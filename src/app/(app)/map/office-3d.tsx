@@ -27,13 +27,7 @@ import {
   type Vec3,
 } from "@/lib/office-layout";
 import type { MapDevice } from "@/server/services/assets";
-import {
-  pick,
-  SeatedPerson,
-  screenTexture,
-  StandingPerson,
-  Walkers,
-} from "./office-life";
+import { pick, screenTexture } from "./office-screens";
 
 /*
  * Look: a dollhouse model of one office floor, seen from above — a wooden base,
@@ -233,8 +227,6 @@ export default function Office3D(props: Office3DProps) {
           palette={palette}
           seed={i * 13 + desk.roomKey.length}
           items={deskItems[i]!}
-          // Someone sits at a desk that has an owner, unless they are out (about one in six).
-          occupied={desk.label != null && (i * 7 + 3) % 6 !== 0}
         />
       ))}
       {layout.furniture.map((f, i) => (
@@ -273,8 +265,6 @@ export default function Office3D(props: Office3DProps) {
           />
         );
       })}
-
-      <Walkers layout={layout} animate={!props.reducedMotion} />
 
       <Cables
         layout={layout}
@@ -1083,17 +1073,6 @@ function Lobby({
         </group>
       ))}
 
-      {/* A coffee break: one at the machine, two at the first high table. */}
-      <group position={[width - 3.3, 0, 1.08]}>
-        <StandingPerson seed={7} />
-      </group>
-      <group position={[width - 3.2, 0, 2.5]}>
-        <StandingPerson seed={23} holding="cup" />
-      </group>
-      <group position={[width - 2.68, 0, 2.25]} rotation-y={Math.atan2(0.5, 0.3)}>
-        <StandingPerson seed={31} holding="cup" />
-      </group>
-
       {/* Waiting corner at the back left. */}
       <Lounge
         x={EXTRA.width / 2 + 0.3}
@@ -1153,9 +1132,6 @@ function ReceptionDesk({
       </RBox>
       <group rotation-y={Math.PI}>
         <Chair z={0.75} palette={palette} />
-        <group position={[0, 0, 0.75]}>
-          <SeatedPerson seed={42} />
-        </group>
       </group>
     </group>
   );
@@ -1285,20 +1261,14 @@ function MeetingTable({
           <meshStandardMaterial color={palette.deskSide} />
         </mesh>
       ))}
-      {[-0.65, 0, 0.65].flatMap((cx, ci) =>
-        [1, -1].map((side, si) => (
+      {[-0.65, 0, 0.65].flatMap((cx) =>
+        [1, -1].map((side) => (
           <group
             key={`${cx}${side}`}
             rotation-y={side === 1 ? 0 : Math.PI}
             position={[cx, 0, 0]}
           >
             <Chair z={0.48} palette={palette} />
-            {/* A meeting is on: four of the six seats are taken. */}
-            {(ci * 2 + si + Math.round(x + z)) % 3 !== 0 ? (
-              <group position={[0, 0, 0.48]}>
-                <SeatedPerson seed={Math.round(x * 5 + z * 3) + ci * 2 + si} />
-              </group>
-            ) : null}
           </group>
         )),
       )}
@@ -1655,7 +1625,6 @@ function Desk({
   palette,
   seed,
   items,
-  occupied,
 }: {
   x: number;
   z: number;
@@ -1664,10 +1633,8 @@ function Desk({
   seed: number;
   /** The types of the devices on this desk, so the small things keep clear of them. */
   items: Set<string>;
-  occupied: boolean;
 }) {
   const under = DESK.height - 0.05;
-  const chairZ = DESK.depth / 2 + 0.38;
   return (
     <group position={[x, 0, z]} rotation-y={facing === 1 ? 0 : Math.PI}>
       {/* A low fabric panel along the back, between facing desks. */}
@@ -1706,19 +1673,7 @@ function Desk({
         <meshStandardMaterial color={palette.deskSide} roughness={0.7} />
       </RBox>
       <DeskThings items={items} seed={seed} />
-      {occupied ? (
-        <>
-          <Chair z={chairZ} palette={palette} />
-          <group position={[0, 0, chairZ]}>
-            <SeatedPerson seed={seed} />
-          </group>
-        </>
-      ) : (
-        // An empty chair is pushed back and turned, as people leave it.
-        <group position={[0.15, 0, 0.12]} rotation-y={0.45}>
-          <Chair z={chairZ} palette={palette} />
-        </group>
-      )}
+      <Chair z={DESK.depth / 2 + 0.38} palette={palette} />
     </group>
   );
 }
