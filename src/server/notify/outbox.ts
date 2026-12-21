@@ -17,7 +17,14 @@ export function enqueue(db: DbOrTx, channel: NotificationChannel, message: Messa
   const t = seconds(now);
   return db
     .insert(notifications)
-    .values({ channel, subject: message.subject, body: message.body, nextAttemptAt: t, createdAt: t })
+    .values({
+      channel,
+      recipients: message.to?.length ? message.to : null,
+      subject: message.subject,
+      body: message.body,
+      nextAttemptAt: t,
+      createdAt: t,
+    })
     .returning({ id: notifications.id })
     .get().id;
 }
@@ -42,7 +49,7 @@ export async function deliverPending(db: Db, senders: Senders, now = new Date())
     try {
       const send = senders[row.channel];
       if (!send) throw new Error("Channel is not configured.");
-      await send({ subject: row.subject, body: row.body });
+      await send({ subject: row.subject, body: row.body, to: row.recipients ?? undefined });
       db.update(notifications).set({ status: "sent", attempts, sentAt: t, lastError: null }).where(eq(notifications.id, row.id)).run();
       sent++;
     } catch (e) {

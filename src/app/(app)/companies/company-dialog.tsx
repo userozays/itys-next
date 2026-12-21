@@ -13,6 +13,7 @@ export type CompanyRow = {
   contact: string | null;
   phone: string | null;
   notes: string | null;
+  notifyEmails: string[];
   active: boolean;
 };
 
@@ -35,6 +36,16 @@ export function CompanyDialog({ company, trigger }: { company?: CompanyRow; trig
           <Field name="contact" label={t("companies.contact")} state={state} defaultValue={company?.contact ?? ""} />
           <Field name="phone" label={t("companies.phone")} state={state} defaultValue={company?.phone ?? ""} type="tel" />
           <Field name="notes" label={t("companies.notes")} state={state} defaultValue={company?.notes ?? ""} />
+          <Field
+            name="notifyEmails"
+            label={t("companies.notifyEmails")}
+            hint={t("companies.notifyEmailsHint")}
+            state={state}
+            defaultValue={company?.notifyEmails.join(", ") ?? ""}
+            inputMode="email"
+            autoComplete="off"
+            spellCheck={false}
+          />
           <CheckField name="active" label={t("companies.active")} defaultChecked={company?.active ?? true} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>

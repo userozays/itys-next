@@ -107,7 +107,10 @@
     "active": "Active (visible to technicians)",
     "empty": "No companies yet.",
     "deleteTitle": "Delete the company permanently?",
-    "deleteDescription": "{name} and its technician assignments are deleted permanently. It has no records, so nothing else is removed. This cannot be undone."
+    "deleteDescription": "{name} and its technician assignments are deleted permanently. It has no records, so nothing else is removed. This cannot be undone.",
+    "notifyEmails": "Notification e-mails",
+    "notifyEmailsHint": "This company's warranty and license expiry warnings also go to these addresses, and only this company's. Separate with commas.",
+    "notifyCount": "{count, plural, one {# extra recipient} other {# extra recipients}}"
   },
   "users": {
     "title": "Users",
@@ -549,7 +552,11 @@
       "pending": "Pending",
       "sent": "Sent",
       "failed": "Failed"
-    }
+    },
+    "companyRecipientsTitle": "Per-company recipients",
+    "companyRecipientsHelp": "The main recipients get every company's warnings. The addresses below get only their own company's warnings by e-mail; nothing goes to them while e-mail is off.",
+    "companyRecipientsEmpty": "No company has extra recipients.",
+    "companyRecipientsEdit": "Edit in Companies →"
   },
   "scan": {
     "serial": "Scan the serial number barcode",

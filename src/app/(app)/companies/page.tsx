@@ -51,7 +51,14 @@ export default async function CompaniesPage() {
               companies.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell className="font-medium">{c.name}</TableCell>
-                  <TableCell>{c.contact ?? "—"}</TableCell>
+                  <TableCell>
+                    {c.contact ?? "—"}
+                    {isAdmin && c.notifyEmails.length > 0 ? (
+                      <span className="block text-xs text-muted-foreground" title={c.notifyEmails.join(", ")}>
+                        {t("companies.notifyCount", { count: c.notifyEmails.length })}
+                      </span>
+                    ) : null}
+                  </TableCell>
                   <TableCell>{c.phone ?? "—"}</TableCell>
                   <TableCell>
                     <Badge variant={c.active ? "secondary" : "outline"}>
@@ -61,7 +68,15 @@ export default async function CompaniesPage() {
                   {isAdmin ? (
                     <TableCell className="text-right">
                       <CompanyDialog
-                        company={{ id: c.id, name: c.name, contact: c.contact, phone: c.phone, notes: c.notes, active: c.active }}
+                        company={{
+                          id: c.id,
+                          name: c.name,
+                          contact: c.contact,
+                          phone: c.phone,
+                          notes: c.notes,
+                          notifyEmails: c.notifyEmails,
+                          active: c.active,
+                        }}
                         trigger={
                           <Button variant="ghost" size="sm" aria-label={`${t("common.edit")}: ${c.name}`}>
                             {t("common.edit")}

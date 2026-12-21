@@ -16,6 +16,7 @@ export async function saveCompanyAction(form: FormData): Promise<FormState> {
       contact: text(form, "contact"),
       phone: text(form, "phone"),
       notes: text(form, "notes"),
+      notifyEmails: text(form, "notifyEmails"),
       active: checked(form, "active"),
     });
     const id = Number(form.get("id"));

@@ -13,7 +13,8 @@ export type DueItem = {
   daysLeft: number;
 };
 
-export type Message = { subject: string; body: string };
+/** `to` sends an e-mail to these addresses instead of the main recipients. */
+export type Message = { subject: string; body: string; to?: string[] };
 
 // Notifications are not tied to a browser session, so they use the default language.
 const locale = "tr";

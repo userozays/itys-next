@@ -124,9 +124,10 @@ const licenseCatalog: LicenseTemplate[] = [
 ];
 
 // --- companies ----------------------------------------------------------------
-type CompanySpec = { name: string; contact: string; phone: string; size: number; locations: string[]; active?: boolean };
+/** notifyEmails: the company's own IT people, who also get its expiry warnings (made-up addresses). */
+type CompanySpec = { name: string; contact: string; phone: string; size: number; locations: string[]; active?: boolean; notifyEmails?: string[] };
 const companySpecs: CompanySpec[] = [
-  { name: "Akdeniz Lojistik", contact: "Mehmet Kaya", phone: "0242 555 01 01", size: 2.2, locations: ["Merkez Ofis", "Depo", "Sistem Odası", "Antalya Şube", "Araç Filosu"] },
+  { name: "Akdeniz Lojistik", contact: "Mehmet Kaya", phone: "0242 555 01 01", size: 2.2, locations: ["Merkez Ofis", "Depo", "Sistem Odası", "Antalya Şube", "Araç Filosu"], notifyEmails: ["bt@akdeniz-lojistik.example"] },
   { name: "Boğaziçi Tekstil", contact: "Elif Demir", phone: "0212 555 02 02", size: 1.6, locations: ["Yönetim Katı", "Atölye", "Sevkiyat", "Sistem Odası"] },
   { name: "Çınar Mimarlık", contact: "Onur Çetin", phone: "0312 555 03 03", size: 0.7, locations: ["Ofis", "Toplantı Odası"] },
   { name: "Doruk Sağlık Polikliniği", contact: "Dr. Selin Aydın", phone: "0232 555 04 04", size: 1.3, locations: ["Resepsiyon", "Muayene Odaları", "Laboratuvar", "Sistem Odası"] },
@@ -134,7 +135,7 @@ const companySpecs: CompanySpec[] = [
   { name: "Fırat Hukuk Bürosu", contact: "Av. Derya Kılıç", phone: "0212 555 06 06", size: 0.5, locations: ["Ofis", "Arşiv"] },
   { name: "Güneş Otomotiv Yedek Parça", contact: "Tolga Aslan", phone: "0224 555 07 07", size: 1.8, locations: ["Mağaza", "Depo", "Muhasebe", "Sistem Odası"] },
   { name: "Hisar Yapı Malzemeleri", contact: "Pınar Şimşek", phone: "0216 555 08 08", size: 1.1, locations: ["Merkez", "Şantiye Ofisi", "Depo"] },
-  { name: "Işık Eğitim Kurumları", contact: "Kerem Yıldız", phone: "0262 555 09 09", size: 2.0, locations: ["Müdürlük", "Bilgisayar Laboratuvarı", "Öğretmenler Odası", "Kütüphane", "Sistem Odası"] },
+  { name: "Işık Eğitim Kurumları", contact: "Kerem Yıldız", phone: "0262 555 09 09", size: 2.0, locations: ["Müdürlük", "Bilgisayar Laboratuvarı", "Öğretmenler Odası", "Kütüphane", "Sistem Odası"], notifyEmails: ["bilgiislem@isik-egitim.example", "kerem.yildiz@isik-egitim.example"] },
   { name: "Karadeniz Turizm", contact: "Melis Doğan", phone: "0462 555 10 10", size: 0.9, locations: ["Merkez Acente", "Havalimanı Ofisi"] },
   { name: "Ege Tarım (eski müşteri)", contact: "Umut Kara", phone: "0256 555 11 11", size: 0.4, locations: ["Ofis"], active: false },
 ];
@@ -223,7 +224,7 @@ function addMissingMonitors(companyId: number) {
 }
 
 for (const spec of companySpecs) {
-  const company = createCompany(db, admin, { name: spec.name, contact: spec.contact, phone: spec.phone, active: true });
+  const company = createCompany(db, admin, { name: spec.name, contact: spec.contact, phone: spec.phone, notifyEmails: spec.notifyEmails, active: true });
   companyIds.push(company.id);
   const locationIds = spec.locations.map((name) => createLocation(db, admin, company.id, { name }).id);
   const systemRoomIndex = spec.locations.findIndex((n) => n.includes("Sistem"));

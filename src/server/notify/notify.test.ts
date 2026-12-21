@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { expiryNotices, notifications, settings } from "../db/schema";
 import { createAsset, updateAsset } from "../services/assets";
+import { getCompany, updateCompany } from "../services/companies";
 import { createLicense, updateLicense } from "../services/licenses";
 import { getNotificationSettings, loadDeliveryConfig, saveNotificationSettings } from "../services/notification-settings";
 import { addCompany, addUser, assetInput, testDb } from "../testing/fixtures";
-import { notificationSettingsInput, type NotificationSettingsInput } from "../validation";
+import { companyInput, notificationSettingsInput, type NotificationSettingsInput } from "../validation";
 import { runExpiryCheck, upcomingExpiries } from "./expiry";
 import { buildDigest } from "./messages";
 import { deliverPending, enqueue, listNotifications, MAX_ATTEMPTS, type Senders } from "./outbox";
@@ -344,5 +345,61 @@ describe("scheduler tick", () => {
     expect(await tick(db, new Date(2026, 5, 1, 9, 0))).toEqual({ raised: 1, sent: 0, failed: 1 });
     expect(await tick(db, new Date(2026, 5, 1, 9, 1), true)).toEqual({ raised: 0, sent: 0, failed: 0 });
     expect(db.select().from(notifications).get()).toMatchObject({ status: "pending", attempts: 1 });
+  });
+});
+
+describe("per-company recipients (QA Ö9)", () => {
+  async function withOwnPeople() {
+    const w = await world();
+    updateCompany(w.db, w.admin, w.a, { name: "Akdeniz", active: true, notifyEmails: ["bt@akdeniz.example", "it@akdeniz.example"] });
+    createAsset(w.db, w.admin, w.a, assetInput({ name: "Akdeniz PC", warrantyEnd: "2026-06-08" }));
+    createAsset(w.db, w.admin, w.b, assetInput({ name: "Boğaziçi PC", warrantyEnd: "2026-06-08" }));
+    return w;
+  }
+
+  it("a company's own addresses get a digest of only its items; the main recipients still get everything", async () => {
+    const { db } = await withOwnPeople();
+    runExpiryCheck(db, "2026-06-01", ["email", "telegram"]);
+    const rows = db.select().from(notifications).all();
+
+    const main = rows.filter((r) => r.recipients === null);
+    expect(main.map((r) => r.channel)).toEqual(["email", "telegram"]);
+    expect(main.every((r) => r.body.includes("Akdeniz PC") && r.body.includes("Boğaziçi PC"))).toBe(true);
+
+    const own = rows.filter((r) => r.recipients !== null);
+    expect(own).toHaveLength(1);
+    expect(own[0]).toMatchObject({ channel: "email", recipients: ["bt@akdeniz.example", "it@akdeniz.example"] });
+    expect(own[0]!.body).toContain("Akdeniz PC");
+    expect(own[0]!.body).not.toContain("Boğaziçi");
+  });
+
+  it("nothing goes to a company's addresses while e-mail is off", async () => {
+    const { db } = await withOwnPeople();
+    runExpiryCheck(db, "2026-06-01", ["telegram"]);
+    expect(db.select().from(notifications).all().map((r) => r.recipients)).toEqual([null]);
+  });
+
+  it("delivery sends to the message's own addresses instead of the main ones", async () => {
+    const db = testDb();
+    enqueue(db, "email", { subject: "Konu", body: "Metin", to: ["bt@akdeniz.example"] });
+    enqueue(db, "email", { subject: "Konu", body: "Metin" });
+    const seen: (string[] | undefined)[] = [];
+    await deliverPending(db, { email: async (m) => void seen.push(m.to) });
+    expect(seen).toEqual([["bt@akdeniz.example"], undefined]);
+
+    const sent: { to: unknown }[] = [];
+    const transport = (() => ({ sendMail: async (mail: { to: unknown }) => void sent.push(mail) })) as never;
+    const config = { ...loadDeliveryConfig(db), emailTo: ["ana@example.com"] };
+    await emailSender(config, transport)({ subject: "s", body: "b", to: ["bt@akdeniz.example"] });
+    await emailSender(config, transport)({ subject: "s", body: "b" });
+    expect(sent.map((m) => m.to)).toEqual([["bt@akdeniz.example"], ["ana@example.com"]]);
+  });
+
+  it("company addresses are checked and kept when a caller leaves them out", async () => {
+    const { db, a, admin } = await withOwnPeople();
+    expect(companyInput.safeParse({ name: "X", notifyEmails: "bt@x.example, yanlis" }).success).toBe(false);
+    expect(companyInput.parse({ name: "X", notifyEmails: "a@x.example; b@x.example" }).notifyEmails).toEqual(["a@x.example", "b@x.example"]);
+    updateCompany(db, admin, a, { name: "Akdeniz Lojistik", active: true });
+    expect(getCompany(db, admin, a).notifyEmails).toEqual(["bt@akdeniz.example", "it@akdeniz.example"]);
   });
 });

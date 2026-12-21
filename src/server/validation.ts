@@ -69,12 +69,22 @@ export const userUpdateInput = z
   .object({ name: personName, role: z.enum(roles), active: z.boolean(), companyIds, canSeeLicenseKeys: z.boolean().optional() })
   .refine(technicianHasCompany, companyRule);
 
+const emailAddress = z.string().trim().email("email").max(200, "tooLong");
+/** Addresses typed in one field, separated by commas, semicolons or whitespace. */
+const emailList = (max: number) =>
+  z
+    .string()
+    .transform((v) => v.split(/[\s,;]+/).filter(Boolean))
+    .pipe(z.array(emailAddress).max(max, "tooMany"));
+
 export const companyInput = z.object({
   name: z.string().trim().min(1, "required").max(120, "tooLong"),
   contact: optionalText(120),
   // Digits with the usual separators: "+90 (212) 555 12 34", "0212-555-1234 / 102".
   phone: optionalText(40).refine((v) => v == null || (/^[0-9+()./\s-]+$/.test(v) && (v.match(/\d/g)?.length ?? 0) >= 3), "phone"),
   notes: optionalText(2000),
+  /** Extra recipients of this company's expiry warnings (QA Ö9). */
+  notifyEmails: emailList(20).default([]),
   active: z.boolean().default(true),
 });
 
@@ -242,9 +252,9 @@ export type LocationInput = z.infer<typeof locationInput>;
 export type FirstAdminInput = z.infer<typeof firstAdminInput>;
 export type NewUserInput = z.infer<typeof newUserInput>;
 export type UserUpdateInput = z.infer<typeof userUpdateInput>;
-export type CompanyInput = z.infer<typeof companyInput>;
+/** notifyEmails may be left out by callers other than the form; it then stays as it is. */
+export type CompanyInput = Omit<z.infer<typeof companyInput>, "notifyEmails"> & { notifyEmails?: string[] };
 
-const emailAddress = z.string().trim().email("email").max(200, "tooLong");
 
 export const notificationSettingsInput = z
   .object({
@@ -258,10 +268,7 @@ export const notificationSettingsInput = z
     smtpPassword: z.string().max(500, "tooLong").optional(),
     smtpFrom: z.string().trim().max(200, "tooLong"),
     /** Comma, semicolon or whitespace separated. */
-    emailTo: z
-      .string()
-      .transform((v) => v.split(/[\s,;]+/).filter(Boolean))
-      .pipe(z.array(emailAddress).max(20, "tooMany")),
+    emailTo: emailList(20),
     telegramEnabled: z.boolean(),
     /** Empty keeps the stored token. */
     telegramToken: z.string().trim().max(200, "tooLong").optional(),

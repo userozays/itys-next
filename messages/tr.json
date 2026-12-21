@@ -107,7 +107,10 @@
     "active": "Aktif (teknisyenler görebilir)",
     "empty": "Henüz şirket yok.",
     "deleteTitle": "Şirket kalıcı olarak silinsin mi?",
-    "deleteDescription": "{name} ve teknisyen atamaları kalıcı olarak silinir. Şirkette kayıt olmadığı için başka bir şey silinmez. Bu işlem geri alınamaz."
+    "deleteDescription": "{name} ve teknisyen atamaları kalıcı olarak silinir. Şirkette kayıt olmadığı için başka bir şey silinmez. Bu işlem geri alınamaz.",
+    "notifyEmails": "Bildirim e-postaları",
+    "notifyEmailsHint": "Bu şirketin garanti ve lisans bitiş uyarıları bu adreslere de gider; yalnızca bu şirketinkiler. Virgülle ayır.",
+    "notifyCount": "{count} ek bildirim alıcısı"
   },
   "users": {
     "title": "Kullanıcılar",
@@ -549,7 +552,11 @@
       "pending": "Bekliyor",
       "sent": "Gönderildi",
       "failed": "Başarısız"
-    }
+    },
+    "companyRecipientsTitle": "Şirket bazlı alıcılar",
+    "companyRecipientsHelp": "Ana alıcılar tüm şirketlerin uyarılarını alır. Burada listelenen adresler yalnızca kendi şirketinin uyarılarını e-postayla alır; e-posta kapalıyken onlara da gönderilmez.",
+    "companyRecipientsEmpty": "Hiçbir şirkete ek alıcı girilmemiş.",
+    "companyRecipientsEdit": "Şirketlerde düzenle →"
   },
   "scan": {
     "serial": "Seri no barkodunu okut",

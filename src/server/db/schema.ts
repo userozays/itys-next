@@ -12,6 +12,8 @@ export const companies = sqliteTable("companies", {
   contact: text("contact"),
   phone: text("phone"),
   notes: text("notes"),
+  /** The company's own people who also get its expiry warnings by e-mail (QA Ö9). */
+  notifyEmails: text("notify_emails", { mode: "json" }).$type<string[]>().notNull().default([]),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   /** The highest D-NNNN device tag ever issued here. Only goes up, so a deleted
    *  device's number is never reused and an old printed label cannot point at a new device. */
@@ -276,6 +278,8 @@ export const notifications = sqliteTable(
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
     channel: text("channel", { enum: notificationChannels }).notNull(),
+    /** E-mail addresses for this message only; null means the main recipients in the settings. */
+    recipients: text("recipients", { mode: "json" }).$type<string[]>(),
     subject: text("subject").notNull(),
     body: text("body").notNull(),
     status: text("status", { enum: ["pending", "sent", "failed"] })

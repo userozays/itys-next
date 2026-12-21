@@ -16,7 +16,8 @@ export function emailSender(config: DeliveryConfig, transport = nodemailer.creat
       greetingTimeout: TIMEOUT_MS,
       socketTimeout: TIMEOUT_MS,
     });
-    await mailer.sendMail({ from: config.smtpFrom, to: config.emailTo, subject: message.subject, text: message.body });
+    const to = message.to?.length ? message.to : config.emailTo;
+    await mailer.sendMail({ from: config.smtpFrom, to, subject: message.subject, text: message.body });
   };
 }
 
