@@ -7,7 +7,15 @@ import { FormError, useFormAction } from "@/components/form";
 import { useSafeCall } from "@/components/safe-call";
 import { AssetPicker, type PickerGroup } from "@/components/asset-picker";
 import { Button } from "@/components/ui/button";
-import { assignLicenseAction, revealLicenseKeyAction, unassignLicenseAction } from "../actions";
+import { TextSuggest } from "@/components/text-suggest";
+import type { FormState } from "@/lib/form-state";
+import {
+  assignLicenseAction,
+  assignPersonAction,
+  revealLicenseKeyAction,
+  unassignLicenseAction,
+  unassignPersonAction,
+} from "../actions";
 
 /** Fetches the key only when asked, and forgets it again on "hide". */
 export function KeyReveal({ licenseId }: { licenseId: number }) {
@@ -113,7 +121,60 @@ export function AssignForm({
   );
 }
 
+/** Gives a seat of a per-person license to someone: type a name, or pick one already used in the company. */
+export function PersonAssignForm({
+  licenseId,
+  people,
+  seatsFull,
+}: {
+  licenseId: number;
+  /** Names in the company not holding a seat yet. */
+  people: string[];
+  seatsFull: boolean;
+}) {
+  const t = useTranslations("licenses");
+  const { state, pending, onSubmit } = useFormAction(assignPersonAction.bind(null, licenseId));
+  if (seatsFull) return <p className="text-sm text-muted-foreground">{t("seatsFullPeople")}</p>;
+  const error = state.fieldErrors?.person;
+  return (
+    <form method="post" onSubmit={onSubmit} className="grid gap-2">
+      <FormError state={state} />
+      <div className="flex gap-2">
+        <div className="flex-1">
+          <TextSuggest
+            // A fresh, empty field after every assignment.
+            key={people.join("|")}
+            id="person"
+            name="person"
+            suggestions={people}
+            invalid={Boolean(error)}
+            describedBy={error ? "person-error" : undefined}
+            placeholder={t("personPlaceholder")}
+            ariaLabel={t("assignPerson")}
+          />
+        </div>
+        <Button type="submit" disabled={pending}>
+          {t("assign")}
+        </Button>
+      </div>
+      {error ? (
+        <p id="person-error" className="text-xs text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+export function UnassignPersonButton({ licenseId, person }: { licenseId: number; person: string }) {
+  return <RemoveButton name={person} remove={() => unassignPersonAction(licenseId, person)} />;
+}
+
 export function UnassignButton({ licenseId, assetId, name }: { licenseId: number; assetId: number; name: string }) {
+  return <RemoveButton name={name} remove={() => unassignLicenseAction(licenseId, assetId)} />;
+}
+
+function RemoveButton({ name, remove }: { name: string; remove: () => Promise<FormState> }) {
   const t = useTranslations("licenses");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
@@ -133,7 +194,7 @@ export function UnassignButton({ licenseId, assetId, name }: { licenseId: number
       title={t("unassign", { name })}
       onClick={() =>
         startTransition(async () => {
-          const result = await call(() => unassignLicenseAction(licenseId, assetId), (message) => ({ error: message }));
+          const result = await call(remove, (message) => ({ error: message }));
           setError(result.error);
         })
       }

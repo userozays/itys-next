@@ -84,7 +84,19 @@ export function CheckField({ name, label, defaultChecked }: { name: string; labe
 const controlClass =
   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm dark:bg-input/30";
 
-function FieldShell({ name, label, error, children }: { name: string; label: string; error?: string; children: ReactNode }) {
+function FieldShell({
+  name,
+  label,
+  error,
+  hint,
+  children,
+}: {
+  name: string;
+  label: string;
+  error?: string;
+  hint?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="grid gap-1.5">
       <Label id={`${name}-label`} htmlFor={name}>
@@ -94,6 +106,10 @@ function FieldShell({ name, label, error, children }: { name: string; label: str
       {error ? (
         <p id={`${name}-error`} className="text-xs text-destructive">
           {error}
+        </p>
+      ) : hint ? (
+        <p id={`${name}-hint`} className="text-xs text-muted-foreground">
+          {hint}
         </p>
       ) : null}
     </div>
@@ -107,12 +123,13 @@ type SelectFieldProps = {
   options: SelectOption[];
   defaultValue?: string | number | null;
   onValueChange?: (value: string) => void;
+  hint?: ReactNode;
 };
 
-export function SelectField({ name, label, state, options, defaultValue, onValueChange }: SelectFieldProps) {
+export function SelectField({ name, label, state, options, defaultValue, onValueChange, hint }: SelectFieldProps) {
   const error = state.fieldErrors?.[name];
   return (
-    <FieldShell name={name} label={label} error={error}>
+    <FieldShell name={name} label={label} error={error} hint={hint}>
       <SelectBox
         id={name}
         labelId={`${name}-label`}

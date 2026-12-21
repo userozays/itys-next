@@ -7,7 +7,7 @@ import { CheckField, Field, FormError, SelectField, TextareaField, useFormAction
 import { UnsavedChangesGuard } from "@/components/unsaved-changes";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { billingPeriods, currencies, licenseKinds } from "@/server/db/schema";
+import { billingPeriods, currencies, licenseKinds, licenseTargets } from "@/server/db/schema";
 import { saveLicenseAction } from "./actions";
 
 export type LicenseFormValues = {
@@ -15,6 +15,9 @@ export type LicenseFormValues = {
   name: string;
   vendor: string | null;
   seats: number | null;
+  assignTo: string;
+  /** Seats in use: then who it goes to cannot change. */
+  usedSeats: number;
   hasKey: boolean;
   expiryDate: string | null;
   kind: string;
@@ -54,6 +57,23 @@ export function LicenseForm({ license }: { license?: LicenseFormValues }) {
             defaultValue={license?.seats ?? ""}
             inputMode="numeric"
           />
+          {license && license.usedSeats > 0 ? (
+            <div className="grid gap-1.5">
+              <span className="text-sm font-medium">{t("licenses.target")}</span>
+              <input type="hidden" name="assignTo" value={license.assignTo} />
+              <p className="flex h-8 items-center text-sm">{t(`licenses.targets.${license.assignTo}`)}</p>
+              <p className="text-xs text-muted-foreground">{t("licenses.targetLocked")}</p>
+            </div>
+          ) : (
+            <SelectField
+              name="assignTo"
+              label={t("licenses.target")}
+              hint={t("licenses.targetHint")}
+              state={state}
+              defaultValue={license?.assignTo ?? "device"}
+              options={licenseTargets.map((v) => ({ value: v, label: t(`licenses.targets.${v}`) }))}
+            />
+          )}
           <SelectField
             name="kind"
             label={t("licenses.kind")}

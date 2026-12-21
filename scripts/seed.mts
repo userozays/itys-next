@@ -15,7 +15,7 @@ import { eq } from "drizzle-orm";
 import { assets, type AssetStatus, type AssetType, type Currency } from "../src/server/db/schema";
 import { createAsset } from "../src/server/services/assets";
 import { createCompany, updateCompany } from "../src/server/services/companies";
-import { assignLicense, createLicense } from "../src/server/services/licenses";
+import { assignLicense, assignLicenseToPerson, createLicense, listPeople } from "../src/server/services/licenses";
 import { createLocation } from "../src/server/services/locations";
 import { createFirstAdmin, createUser, needsSetup } from "../src/server/services/users";
 
@@ -107,9 +107,10 @@ const departments = ["Muhasebe", "Satış", "Operasyon", "İnsan Kaynakları", "
 // How many of each kind a company of size 1 has, roughly.
 const mix: [AssetType, number][] = [["computer", 9], ["laptop", 7], ["monitor", 5], ["printer", 3], ["network", 3], ["phone", 3], ["server", 1.5], ["other", 1.5]];
 
-type LicenseTemplate = { name: string; vendor: string; unit: number; currency: Currency; perDevice: boolean };
+/** perPerson: seats go to people by name (Microsoft 365, Zoom), not to devices. */
+type LicenseTemplate = { name: string; vendor: string; unit: number; currency: Currency; perDevice: boolean; perPerson?: boolean };
 const licenseCatalog: LicenseTemplate[] = [
-  { name: "Microsoft 365 İş Standart", vendor: "Microsoft", unit: 307500, currency: "TRY", perDevice: true },
+  { name: "Microsoft 365 İş Standart", vendor: "Microsoft", unit: 307500, currency: "TRY", perDevice: true, perPerson: true },
   { name: "ESET Endpoint Security", vendor: "ESET", unit: 96000, currency: "TRY", perDevice: true },
   { name: "Kaspersky Endpoint Security", vendor: "Kaspersky", unit: 88000, currency: "TRY", perDevice: true },
   { name: "Adobe Acrobat Pro", vendor: "Adobe", unit: 23988, currency: "USD", perDevice: true },
@@ -119,7 +120,7 @@ const licenseCatalog: LicenseTemplate[] = [
   { name: "Veeam Backup Essentials", vendor: "Veeam", unit: 120000, currency: "USD", perDevice: false },
   { name: "Windows Server 2022 Standard", vendor: "Microsoft", unit: 107000, currency: "USD", perDevice: false },
   { name: "TeamViewer Business", vendor: "TeamViewer", unit: 41880, currency: "EUR", perDevice: false },
-  { name: "Zoom Workplace Pro", vendor: "Zoom", unit: 14990, currency: "USD", perDevice: true },
+  { name: "Zoom Workplace Pro", vendor: "Zoom", unit: 14990, currency: "USD", perDevice: true, perPerson: true },
 ];
 
 // --- companies ----------------------------------------------------------------
@@ -292,6 +293,7 @@ for (const spec of companySpecs) {
       name: template.name,
       vendor: template.vendor,
       seats,
+      assignTo: template.perPerson ? "person" : "device",
       key: `DEMO-${template.vendor.slice(0, 4).toUpperCase()}-${int(1000, 9999)}-${int(1000, 9999)}-${int(1000, 9999)}`, // made up
       kind,
       billingPeriod,
@@ -302,8 +304,12 @@ for (const spec of companySpecs) {
     });
     licenseTotal++;
     if (template.perDevice && seats) {
-      for (const assetId of users.slice(0, Math.min(seats, Math.round(users.length * (0.5 + random() * 0.5))))) {
-        assignLicense(db, admin, license.id, assetId);
+      const count = Math.min(seats, Math.round(users.length * (0.5 + random() * 0.5)));
+      if (template.perPerson) {
+        // The people the company's devices are assigned to.
+        for (const person of listPeople(db, admin, company.id).slice(0, count)) assignLicenseToPerson(db, admin, license.id, person);
+      } else {
+        for (const assetId of users.slice(0, count)) assignLicense(db, admin, license.id, assetId);
       }
     }
   }

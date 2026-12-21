@@ -189,7 +189,12 @@
     "cannotDeleteSelf": "You cannot delete your own account.",
     "connectionSelf": "A device cannot be connected to itself.",
     "connectionInvalid": "The selected device does not belong to this company.",
-    "connectionLoop": "{name} is already connected to this device; this connection would make a loop."
+    "connectionLoop": "{name} is already connected to this device; this connection would make a loop.",
+    "choosePerson": "Type a person's name.",
+    "licenseForPeople": "This license goes to people, not devices.",
+    "licenseForDevices": "This license goes to devices, not people.",
+    "assignToInUse": "\"Assigned to\" cannot change while the license is assigned. Remove the assignments first.",
+    "personAlreadyAssigned": "This license is already assigned to this person."
   },
   "validation": {
     "required": "This field is required.",
@@ -369,7 +374,8 @@
     "sections": {
       "details": "License details",
       "key": "Key",
-      "devices": "Assigned devices"
+      "devices": "Assigned devices",
+      "people": "Assigned people"
     },
     "expiry": {
       "expired": "Expired",
@@ -381,7 +387,7 @@
     "noFreeDevices": "No other device to assign.",
     "unassign": "Remove assignment: {name}",
     "deleteTitle": "Delete this license?",
-    "deleteDescription": "{name} and its device assignments will be permanently deleted. This cannot be undone.",
+    "deleteDescription": "{name} and its assignments will be deleted for good. This cannot be undone.",
     "onDevice": "Licenses on this device",
     "noneOnDevice": "No license is assigned to this device.",
     "expiryFilter": {
@@ -411,7 +417,20 @@
     },
     "purchaseDate": "Purchase date",
     "costHint": "For a subscription the amount per period, for a perpetual license the one-off price.",
-    "expiryHint": "Renewal date for a subscription, end of support for a perpetual license. Leave empty if it does not end."
+    "expiryHint": "Renewal date for a subscription, end of support for a perpetual license. Leave empty if it does not end.",
+    "target": "Assigned to",
+    "targets": {
+      "device": "Devices",
+      "person": "People"
+    },
+    "targetHint": "Per-user licenses such as Microsoft 365 or Zoom go to people; device licenses such as Windows go to devices.",
+    "targetLocked": "Cannot be changed while assigned; remove the assignments first.",
+    "seatsUsedPeople": "{used, plural, one {# person} other {# people}}",
+    "noPeople": "Not assigned to anyone yet.",
+    "assignPerson": "Assign to person",
+    "personPlaceholder": "Type or pick a name…",
+    "seatsFullPeople": "No free seat. Remove someone or raise the seat count to assign it again.",
+    "ofPerson": "Licenses of {name}"
   },
   "import": {
     "title": "Import devices",

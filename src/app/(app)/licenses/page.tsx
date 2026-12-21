@@ -124,7 +124,7 @@ export default async function LicensesPage({ searchParams }: PageProps<"/license
                     </span>
                   </TableCell>
                   <TableCell>
-                    <SeatUsage used={l.usedSeats} seats={l.seats} />
+                    <SeatUsage used={l.usedSeats} seats={l.seats} target={l.assignTo} />
                   </TableCell>
                   <TableCell>
                     <span className="flex flex-wrap items-center gap-1.5 tabular-nums">

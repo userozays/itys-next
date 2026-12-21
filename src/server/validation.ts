@@ -1,7 +1,18 @@
 import { z } from "zod";
 import { isWeakPassword } from "../lib/password-strength";
 import { searchFold } from "../lib/turkish";
-import { assetStatuses, assetTypes, billingPeriods, currencies, licenseKinds, roles, type BillingPeriod, type LicenseKind } from "./db/schema";
+import {
+  assetStatuses,
+  assetTypes,
+  billingPeriods,
+  currencies,
+  licenseKinds,
+  licenseTargets,
+  roles,
+  type BillingPeriod,
+  type LicenseKind,
+  type LicenseTarget,
+} from "./db/schema";
 
 // Messages are translation keys under "validation.*".
 export const username = z
@@ -198,6 +209,7 @@ export const licenseInput = z
     name: z.string().trim().min(1, "required").max(120, "tooLong"),
     vendor: optionalText(120),
     seats: optionalSeats,
+    assignTo: z.enum(licenseTargets).default("device"),
     /** Empty or missing keeps the stored key; use clearKey to remove it. */
     key: z.string().trim().max(2000, "tooLong").optional(),
     clearKey: z.boolean().optional(),
@@ -217,10 +229,14 @@ export const licenseInput = z
   });
 
 /** Kind and period may be left out by callers other than the form (tests, demo data): subscription, yearly. */
-export type LicenseInput = Omit<z.infer<typeof licenseInput>, "kind" | "billingPeriod"> & {
+export type LicenseInput = Omit<z.infer<typeof licenseInput>, "kind" | "billingPeriod" | "assignTo"> & {
   kind?: LicenseKind;
   billingPeriod?: BillingPeriod | null;
+  assignTo?: LicenseTarget;
 };
+
+/** The person a per-person license is given to (QA Ö5). */
+export const licensePersonInput = z.object({ person: z.string().trim().min(1, "required").max(120, "tooLong") });
 export type AssetInput = z.infer<typeof assetInput>;
 export type LocationInput = z.infer<typeof locationInput>;
 export type FirstAdminInput = z.infer<typeof firstAdminInput>;

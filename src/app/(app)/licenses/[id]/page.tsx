@@ -15,9 +15,10 @@ import { requireActor } from "@/server/auth/context";
 import { can } from "@/server/auth/permissions";
 import { getDb } from "@/server/db/client";
 import { listAssetOptions } from "@/server/services/assets";
-import { listAssignedAssets } from "@/server/services/licenses";
+import { searchFold } from "@/lib/turkish";
+import { listAssignedAssets, listAssignedPeople, listPeople } from "@/server/services/licenses";
 import { deleteLicenseAction } from "../actions";
-import { AssignForm, KeyReveal, UnassignButton } from "./license-widgets";
+import { AssignForm, KeyReveal, PersonAssignForm, UnassignButton, UnassignPersonButton } from "./license-widgets";
 import { loadLicense } from "./load";
 
 const COMPUTER_TYPES = new Set(["computer", "laptop", "server"]);
@@ -41,9 +42,13 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
   const t = await getTranslations();
   const locale = await getLocale();
   const db = getDb();
-  const assigned = listAssignedAssets(db, actor, license.id);
+  const forPeople = license.assignTo === "person";
+  const assigned = forPeople ? [] : listAssignedAssets(db, actor, license.id);
   const assignedIds = new Set(assigned.map((a) => a.id));
-  const free = listAssetOptions(db, actor, license.companyId).filter((a) => !assignedIds.has(a.id));
+  const free = forPeople ? [] : listAssetOptions(db, actor, license.companyId).filter((a) => !assignedIds.has(a.id));
+  const holders = forPeople ? listAssignedPeople(db, actor, license.id) : [];
+  const holderKeys = new Set(holders.map(searchFold));
+  const otherPeople = forPeople ? listPeople(db, actor, license.companyId).filter((p) => !holderKeys.has(searchFold(p))) : [];
   // Software licenses mostly go on computers, so those come first; the rest stay reachable.
   const isComputer = (type: string) => COMPUTER_TYPES.has(type);
   const toItem = (a: (typeof free)[number]) => ({ value: String(a.id), label: `${a.name} (${a.tag})` });
@@ -94,8 +99,9 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
           <CardContent className="grid gap-4">
             <dl className="grid grid-cols-2 gap-4">
               <Item label={t("licenses.seatsUsage")}>
-                <SeatUsage used={license.usedSeats} seats={license.seats} />
+                <SeatUsage used={license.usedSeats} seats={license.seats} target={license.assignTo} />
               </Item>
+              <Item label={t("licenses.target")}>{t(`licenses.targets.${license.assignTo}`)}</Item>
               <Item label={t("licenses.expiryDate")}>
                 {license.expiryDate ? formatDate(license.expiryDate, locale) : t("licenses.perpetual")}
               </Item>
@@ -134,10 +140,31 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
 
         <Card className="md:col-span-2">
           <CardHeader>
-            <CardTitle>{t("licenses.sections.devices")}</CardTitle>
+            <CardTitle>{t(forPeople ? "licenses.sections.people" : "licenses.sections.devices")}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4">
-            {assigned.length === 0 ? (
+            {forPeople ? (
+              <>
+                {holders.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t("licenses.noPeople")}</p>
+                ) : (
+                  <ul className="divide-y rounded-lg border">
+                    {holders.map((person) => (
+                      <li key={person} className="flex items-center justify-between gap-2 px-3 py-1.5">
+                        <Link
+                          href={`/assets?q=${encodeURIComponent(person)}`}
+                          className="min-w-0 truncate text-sm underline-offset-4 hover:underline"
+                        >
+                          {person}
+                        </Link>
+                        {canAssign ? <UnassignPersonButton licenseId={license.id} person={person} /> : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {canAssign ? <PersonAssignForm licenseId={license.id} people={otherPeople} seatsFull={seatsFull} /> : null}
+              </>
+            ) : assigned.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("licenses.noDevices")}</p>
             ) : (
               <ul className="divide-y rounded-lg border">
@@ -151,7 +178,7 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
                 ))}
               </ul>
             )}
-            {canAssign ? <AssignForm licenseId={license.id} groups={groups} seatsFull={seatsFull} /> : null}
+            {canAssign && !forPeople ? <AssignForm licenseId={license.id} groups={groups} seatsFull={seatsFull} /> : null}
           </CardContent>
         </Card>
       </div>

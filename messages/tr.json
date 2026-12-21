@@ -189,7 +189,12 @@
     "cannotDeleteSelf": "Kendi hesabını silemezsin.",
     "connectionSelf": "Bir cihaz kendine bağlanamaz.",
     "connectionInvalid": "Seçilen cihaz bu şirkete ait değil.",
-    "connectionLoop": "{name} zaten bu cihaza bağlı; böyle bir bağlantı döngü olur."
+    "connectionLoop": "{name} zaten bu cihaza bağlı; böyle bir bağlantı döngü olur.",
+    "choosePerson": "Bir kişi adı yaz.",
+    "licenseForPeople": "Bu lisans kişiye atanır, cihaza atanamaz.",
+    "licenseForDevices": "Bu lisans cihaza atanır, kişiye atanamaz.",
+    "assignToInUse": "Atamalar varken \"Kime atanır\" değiştirilemez. Önce atamaları kaldır.",
+    "personAlreadyAssigned": "Bu lisans bu kişiye zaten atanmış."
   },
   "validation": {
     "required": "Bu alan zorunlu.",
@@ -369,7 +374,8 @@
     "sections": {
       "details": "Lisans bilgileri",
       "key": "Anahtar",
-      "devices": "Atandığı cihazlar"
+      "devices": "Atandığı cihazlar",
+      "people": "Atandığı kişiler"
     },
     "expiry": {
       "expired": "Süresi doldu",
@@ -381,7 +387,7 @@
     "noFreeDevices": "Atanabilecek başka cihaz yok.",
     "unassign": "Atamayı kaldır: {name}",
     "deleteTitle": "Lisans silinsin mi?",
-    "deleteDescription": "{name} ve cihaz atamaları kalıcı olarak silinir. Bu işlem geri alınamaz.",
+    "deleteDescription": "{name} ve atamaları kalıcı olarak silinir. Bu işlem geri alınamaz.",
     "onDevice": "Bu cihazdaki lisanslar",
     "noneOnDevice": "Bu cihaza atanmış lisans yok.",
     "expiryFilter": {
@@ -411,7 +417,20 @@
     },
     "purchaseDate": "Alım tarihi",
     "costHint": "Abonelikte her dönemin tutarı, kalıcı lisansta bir kerelik alım tutarı.",
-    "expiryHint": "Abonelikte yenileme tarihi, kalıcı lisansta destek bitişi. Boş bırakırsan süresiz sayılır."
+    "expiryHint": "Abonelikte yenileme tarihi, kalıcı lisansta destek bitişi. Boş bırakırsan süresiz sayılır.",
+    "target": "Kime atanır",
+    "targets": {
+      "device": "Cihaza",
+      "person": "Kişiye"
+    },
+    "targetHint": "Microsoft 365, Zoom gibi kullanıcı başına lisanslar kişiye; Windows gibi cihaz lisansları cihaza atanır.",
+    "targetLocked": "Atama varken değiştirilemez; önce atamaları kaldır.",
+    "seatsUsedPeople": "{used} kişi",
+    "noPeople": "Henüz kimseye atanmamış.",
+    "assignPerson": "Kişiye ata",
+    "personPlaceholder": "Ad soyad yaz ya da seç…",
+    "seatsFullPeople": "Boş koltuk yok. Yeni atama için bir kişiden kaldır ya da koltuk sayısını artır.",
+    "ofPerson": "{name} kişisinin lisansları"
   },
   "import": {
     "title": "Cihazları içe aktar",

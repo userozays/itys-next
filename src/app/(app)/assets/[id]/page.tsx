@@ -16,7 +16,7 @@ import { getDb } from "@/server/db/client";
 import { assetLabelUrl, qrSvg } from "@/server/qr";
 import { deviceConnections, devicesSharingIp } from "@/server/services/assets";
 import { getCompany } from "@/server/services/companies";
-import { listLicensesForAsset } from "@/server/services/licenses";
+import { listLicensesForAsset, listLicensesForPerson, type LicenseView } from "@/server/services/licenses";
 import { deleteAssetAction } from "../actions";
 import { loadAsset } from "./load";
 
@@ -41,6 +41,8 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
   const locale = await getLocale();
   const company = getCompany(getDb(), actor, asset.companyId);
   const licenses = listLicensesForAsset(getDb(), actor, asset.id);
+  // The person the device is assigned to may hold per-person licenses (QA Ö5).
+  const personal = asset.assignedTo ? listLicensesForPerson(getDb(), actor, asset.companyId, asset.assignedTo) : [];
   const today = todayIso();
   const sharedIp = devicesSharingIp(getDb(), actor, asset.id);
   const links = deviceConnections(getDb(), actor, asset.id);
@@ -218,27 +220,49 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
           <CardHeader>
             <CardTitle>{t("licenses.onDevice")}</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="grid gap-4">
             {licenses.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("licenses.noneOnDevice")}</p>
             ) : (
-              <ul className="divide-y rounded-lg border">
-                {licenses.map((l) => (
-                  <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-                    <Link href={`/licenses/${l.id}`} className="underline-offset-4 hover:underline">
-                      {l.name}
-                    </Link>
-                    <span className="flex items-center gap-1.5 text-muted-foreground tabular-nums">
-                      {l.expiryDate ? formatDate(l.expiryDate, locale) : t("licenses.perpetual")}
-                      <LicenseExpiryBadge end={l.expiryDate} today={today} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <LicenseList licenses={licenses} locale={locale} today={today} perpetual={t("licenses.perpetual")} />
             )}
+            {personal.length > 0 ? (
+              <div className="grid gap-2" data-testid="person-licenses">
+                <h3 className="text-sm font-medium">{t("licenses.ofPerson", { name: asset.assignedTo! })}</h3>
+                <LicenseList licenses={personal} locale={locale} today={today} perpetual={t("licenses.perpetual")} />
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       </div>
     </>
+  );
+}
+
+function LicenseList({
+  licenses,
+  locale,
+  today,
+  perpetual,
+}: {
+  licenses: LicenseView[];
+  locale: string;
+  today: string;
+  perpetual: string;
+}) {
+  return (
+    <ul className="divide-y rounded-lg border">
+      {licenses.map((l) => (
+        <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+          <Link href={`/licenses/${l.id}`} className="underline-offset-4 hover:underline">
+            {l.name}
+          </Link>
+          <span className="flex items-center gap-1.5 text-muted-foreground tabular-nums">
+            {l.expiryDate ? formatDate(l.expiryDate, locale) : perpetual}
+            <LicenseExpiryBadge end={l.expiryDate} today={today} />
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

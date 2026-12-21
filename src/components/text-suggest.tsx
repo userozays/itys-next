@@ -18,6 +18,8 @@ export function TextSuggest({
   defaultValue,
   invalid,
   describedBy,
+  placeholder,
+  ariaLabel,
 }: {
   id: string;
   name: string;
@@ -25,6 +27,9 @@ export function TextSuggest({
   defaultValue?: string;
   invalid?: boolean;
   describedBy?: string;
+  placeholder?: string;
+  /** For a field without a visible label. */
+  ariaLabel?: string;
 }) {
   const [text, setText] = useState(defaultValue ?? "");
   const [open, setOpen] = useState(false);
@@ -48,6 +53,8 @@ export function TextSuggest({
         autoComplete="off"
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
+        aria-label={ariaLabel}
+        placeholder={placeholder}
         className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30"
       />
       <Autocomplete.Portal>

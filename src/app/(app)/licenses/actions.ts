@@ -9,13 +9,15 @@ import { AppError } from "@/server/errors";
 import { checked, runForm, text } from "@/server/form";
 import {
   assignLicense,
+  assignLicenseToPerson,
   createLicense,
   deleteLicense,
   revealLicenseKey,
   unassignLicense,
+  unassignLicenseFromPerson,
   updateLicense,
 } from "@/server/services/licenses";
-import { licenseInput } from "@/server/validation";
+import { licenseInput, licensePersonInput } from "@/server/validation";
 
 export async function saveLicenseAction(form: FormData): Promise<FormState> {
   const actor = await requireActor();
@@ -25,6 +27,7 @@ export async function saveLicenseAction(form: FormData): Promise<FormState> {
       name: text(form, "name"),
       vendor: text(form, "vendor"),
       seats: text(form, "seats"),
+      assignTo: text(form, "assignTo") || undefined,
       key: text(form, "key"),
       clearKey: checked(form, "clearKey"),
       kind: text(form, "kind") || undefined,
@@ -81,6 +84,24 @@ export async function unassignLicenseAction(licenseId: number, assetId: number):
   const actor = await requireActor();
   return runForm(async () => {
     unassignLicense(getDb(), actor, licenseId, assetId);
+    revalidatePath("/", "layout");
+  });
+}
+
+/** Gives a seat of a per-person license to the person typed in (QA Ö5). */
+export async function assignPersonAction(licenseId: number, form: FormData): Promise<FormState> {
+  const actor = await requireActor();
+  return runForm(async () => {
+    const { person } = licensePersonInput.parse({ person: text(form, "person") });
+    assignLicenseToPerson(getDb(), actor, licenseId, person);
+    revalidatePath("/", "layout");
+  });
+}
+
+export async function unassignPersonAction(licenseId: number, person: string): Promise<FormState> {
+  const actor = await requireActor();
+  return runForm(async () => {
+    unassignLicenseFromPerson(getDb(), actor, licenseId, person);
     revalidatePath("/", "layout");
   });
 }

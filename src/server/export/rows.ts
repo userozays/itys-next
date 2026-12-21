@@ -52,6 +52,7 @@ export function licenseSheet(rows: LicenseView[], t: T, sheetName: string, withC
     { key: "billingPeriod", width: 12, value: (l) => (l.billingPeriod ? t(`licenses.periods.${l.billingPeriod}`) : null) },
     { key: "seats", width: 13, value: (l) => l.seats ?? t("licenses.unlimited") },
     { key: "seatsUsage", width: 10, value: (l) => l.usedSeats },
+    { key: "target", width: 13, value: (l) => t(`licenses.targets.${l.assignTo}`) },
     { key: "purchaseDate", width: 12, value: (l) => (l.purchaseDate ? { date: l.purchaseDate } : null) },
     { key: "expiryDate", width: 12, value: (l) => (l.expiryDate ? { date: l.expiryDate } : t("licenses.perpetual")) },
     ...(withCosts

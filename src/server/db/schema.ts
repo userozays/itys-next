@@ -154,6 +154,9 @@ export const licenseKinds = ["subscription", "perpetual"] as const;
 export type LicenseKind = (typeof licenseKinds)[number];
 export const billingPeriods = ["monthly", "yearly"] as const;
 export type BillingPeriod = (typeof billingPeriods)[number];
+/** Who takes a seat: a device (Windows, Office on a PC) or a person (Microsoft 365, Zoom). QA Ö5. */
+export const licenseTargets = ["device", "person"] as const;
+export type LicenseTarget = (typeof licenseTargets)[number];
 
 export const licenses = sqliteTable(
   "licenses",
@@ -164,8 +167,10 @@ export const licenses = sqliteTable(
       .references(() => companies.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     vendor: text("vendor"),
-    /** How many devices may use it; null means unlimited. */
+    /** How many devices or people may use it; null means unlimited. */
     seats: integer("seats"),
+    /** Seats go to devices or to people, never both. */
+    assignTo: text("assign_to", { enum: licenseTargets }).notNull().default("device"),
     /** Product key, encrypted with src/server/crypto/secrets.ts. Never sent to the browser unasked. */
     keyEncrypted: text("key_encrypted"),
     expiryDate: text("expiry_date"), // YYYY-MM-DD; null means it does not end
@@ -198,6 +203,22 @@ export const licenseAssignments = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.licenseId, t.assetId] }), index("license_assignments_asset").on(t.assetId)],
+);
+
+/**
+ * Which person uses a per-person license; one seat per row. People are free-text
+ * names, like a device's assigned person (QA Ö4): the same name links the two.
+ */
+export const licensePeople = sqliteTable(
+  "license_people",
+  {
+    licenseId: integer("license_id")
+      .notNull()
+      .references(() => licenses.id, { onDelete: "cascade" }),
+    person: text("person").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.licenseId, t.person] })],
 );
 
 /** An uploaded spreadsheet waiting to be mapped and imported, then its result. */
